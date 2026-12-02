@@ -1,0 +1,8 @@
+{
+  "name": "PW New Media",
+  "description": "Mobile-first Bengali login and registration page with verified PW New Media logo and responsive layout",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

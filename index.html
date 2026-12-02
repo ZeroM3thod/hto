@@ -1159,7 +1159,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       <footer class="px-6 py-6 text-center text-sm" style="color: var(--color-muted);">© ২০২৫ PW New Media। আপনার প্রতিটি শুরু হোক সুন্দর।</footer>
     </section>
 
-        <section id="login-view" class="page-view" aria-label="লগইন" hidden style="background: linear-gradient(180deg, #1565d8 0%, #0b3a9e 40%, #071a52 100%) !important; min-height: 100vh;">
+        <section id="login-view" class="page-view" aria-label="লগইন" hidden style="background: var(--color-profile-bg) !important; min-height: 100vh;">
       <div class="mx-auto w-full max-w-[480px] min-h-screen flex flex-col relative overflow-hidden bg-transparent">
         <!-- Decorative Concentric Circles at top-right -->
         <svg class="absolute -top-10 -right-20 w-[320px] h-[320px] pointer-events-none opacity-20 z-0" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -6142,6 +6142,16 @@ html body .task-center-toast-bubble{background:var(--md-container-highest)!impor
 html body [class~="text-[#38bdf8]"],html body [class~="text-[#35c6e7]"]{color:#5ec4e6}
 html body :is(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--md-tertiary);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){html body :is(button,a,article,[role=button],label){transition-duration:1ms!important}}
+</style>
+<style>
+/* Keep login visually aligned with registration. */
+html body #login-view{background:var(--color-profile-bg)!important;color:var(--color-profile-text)!important}
+html body #login-view>div{background:var(--color-profile-bg)!important}
+html body #login-view>div>div:last-child{background:var(--color-profile-bg)!important;border-radius:0!important;box-shadow:none!important}
+html body #login-view h1{font-family:var(--md-font)!important;font-size:clamp(1.7rem,7vw,2.15rem)!important;line-height:1.4!important}
+html body #login-view .field-box-wrapper{background:color-mix(in srgb,var(--color-profile-card) 78%,transparent)!important;border:0!important;border-bottom:1px solid color-mix(in srgb,var(--color-profile-border) 78%,transparent)!important;border-radius:0!important}
+html body #login-view .field-box-wrapper:focus-within{background:color-mix(in srgb,var(--color-profile-card) 94%,var(--color-profile-blue))!important;border-bottom-color:var(--color-profile-cyan)!important;box-shadow:none!important}
+html body #login-view #login-submit-btn{background:var(--md-primary)!important;border-radius:var(--md-shape-full)!important;box-shadow:none!important}
 </style>
 </body>
 </html>

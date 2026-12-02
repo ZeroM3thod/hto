@@ -316,13 +316,14 @@ function getPlatformSvg(platform, sizeClass) {
 // ==========================================
 function normalizeAppLang(lang) {
   const clean = String(lang || '').trim().toLowerCase().split('-')[0];
-  if (['en', 'tl', 'ko', 'vi', 'ar', 'tr', 'hi', 'id', 'ms', 'pt', 'es', 'ru'].indexOf(clean) !== -1) return clean;
+  if (['en', 'bn', 'tl', 'ko', 'vi', 'ar', 'tr', 'hi', 'id', 'ms', 'pt', 'es', 'ru'].indexOf(clean) !== -1) return clean;
   return 'en';
 }
 window.normalizeAppLang = normalizeAppLang;
 
 function tLang(lang, bnText, enText, arText) {
   const l = normalizeAppLang(lang);
+  if (l === 'bn') return bnText !== undefined ? bnText : enText;
   if (l === 'ar') return arText !== undefined ? arText : enText;
   if (l !== 'en' && enText && window.aloI18n && typeof window.aloI18n.translateText === 'function') {
     return window.aloI18n.translateText(enText, l);
@@ -4444,10 +4445,15 @@ document.querySelectorAll('[data-toggle-password]').forEach(function(button) {
   });
 });
 
-document.querySelectorAll('[data-message]').forEach(function(button) {
+document.querySelectorAll('[data-message-en]').forEach(function(button) {
   button.addEventListener('click', function() {
-    const msg = document.getElementById('register-message');
-    if (msg) msg.textContent = button.dataset.message;
+    const lang = normalizeAppLang((window.aloI18n && window.aloI18n.getLanguage()) || localStorage.getItem('alo_lang') || 'en');
+    const msg = button.closest('#login-view') ? document.getElementById('login-message') : document.getElementById('register-message');
+    if (msg) {
+      msg.textContent = button.dataset['message' + (lang === 'bn' ? 'Bn' : lang === 'ar' ? 'Ar' : 'En')] || button.dataset.messageEn;
+      msg.lang = lang;
+      msg.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    }
   });
 });
 
@@ -8046,6 +8052,10 @@ async function confirmDeposit() {
 }
 
 function showToastNotification(messageText) {
+  const lang = normalizeAppLang((window.aloI18n && window.aloI18n.getLanguage()) || localStorage.getItem('alo_lang') || 'en');
+  if (lang !== 'en' && window.aloI18n && typeof window.aloI18n.translateText === 'function') {
+    messageText = window.aloI18n.translateText(String(messageText || ''), lang);
+  }
   let toast = document.getElementById('alo-toast-notification');
   if (!toast) {
     toast = document.createElement('div');
@@ -8053,7 +8063,9 @@ function showToastNotification(messageText) {
     toast.className = 'fixed top-4 inset-x-4 mx-auto max-w-sm z-[10005] p-3.5 rounded-2xl bg-[#071b50]/95 border-2 border-[#35c6e7] text-white shadow-[0_10px_35px_rgba(7,27,80,0.9)] backdrop-blur-md text-xs leading-5 flex items-center gap-3 transition-all duration-300 transform -translate-y-16 opacity-0 pointer-events-none';
     document.body.appendChild(toast);
   }
-  toast.innerHTML = `<span class="text-xl shrink-0">✨</span><span class="flex-1 font-semibold text-[#e9f2ff]">${messageText}</span>`;
+  toast.lang = lang;
+  toast.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  toast.replaceChildren(Object.assign(document.createElement('span'), { className: 'text-xl shrink-0', textContent: '✨' }), Object.assign(document.createElement('span'), { className: 'flex-1 font-semibold text-[#e9f2ff]', textContent: messageText }));
   toast.classList.remove('-translate-y-16', 'opacity-0', 'pointer-events-none');
   toast.classList.add('translate-y-0', 'opacity-100');
   setTimeout(function() {

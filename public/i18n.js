@@ -1,11 +1,12 @@
 // PW New Media Multi-Language (i18n) Engine
-// Supports 12 Languages: English (default), Tagalo, Korea, Vietnam, Arab, Turkey, India, Indonesia, Malaysia, Portugal, Spanish, Russia
+// Supports English, Bengali, Tagalog, Korean, Vietnamese, Arabic, Turkish, Hindi, Indonesian, Malay, Portuguese, Spanish, Russian
 
 (function() {
   'use strict';
 
   const LANGUAGE_OPTIONS = [
     { code: 'en', label: 'English' },
+    { code: 'bn', label: 'বাংলা' },
     { code: 'tl', label: 'Tagalo' },
     { code: 'ko', label: 'Korea' },
     { code: 'vi', label: 'Vietnam' },
@@ -2335,7 +2336,7 @@
     currentLang = normalizeLangCode(currentLang);
     const activeLabel = getLanguageDisplayLabel(currentLang);
     const selectors = document.querySelectorAll('#landing-language-switch, #language-switch, #login-language-switch, #register-language-switch, #profile-language-switch, #personal-language-switch, .page-language-switch, .language-switcher');
-    const targetTag = 'LANG_12_NO_BN';
+    const targetTag = 'LANG_13_WITH_BN';
     const optionsHtml = LANGUAGE_OPTIONS.map(function(opt) {
       return '<option value="' + opt.code + '">' + opt.label + '</option>';
     }).join('');

@@ -2778,6 +2778,17 @@ function showView(viewName, style) {
   }
   const nextView = viewIds.includes(viewName) ? viewName : 'landing';
   if (nextView !== 'login' && nextView !== 'register') clearAuthFormValues();
+  // Keep the URL in sync with the current view so a page refresh restores the same page
+  // instead of resetting back to the landing/home page.
+  try {
+    const currentHash = window.location.hash || '';
+    const isPaymentHash = currentHash.toLowerCase().indexOf('payment') !== -1 ||
+      new URLSearchParams(window.location.search).has('payment');
+    const desiredHash = '#' + nextView;
+    if (!isPaymentHash && currentHash !== desiredHash) {
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search + desiredHash);
+    }
+  } catch (e) {}
   const nextEl = document.getElementById(nextView + '-view');
   const allViews = Array.from(document.querySelectorAll('.page-view'));
   const currentEl = allViews.find(function(view) { return !view.hidden; });
@@ -3829,6 +3840,8 @@ function openDashboardPanel(panelName) {
   }
   forceScrollToTop(panelName + '-panel');
   const nextPanel = dashboardTitles[panelName] ? panelName : 'home';
+  // Remember the panel the user is on so a refresh restores the same page instead of home
+  try { sessionStorage.setItem('alo_last_panel', nextPanel); } catch (e) {}
   if (nextPanel !== 'payment-method' && nextPanel !== 'bd-recharge' && nextPanel !== 'team-report' && nextPanel !== 'withdraw' && nextPanel !== 'withdraw-details' && nextPanel !== 'customer-service' && nextPanel !== 'usdt-deposit') {
     previousDashboardPanel = nextPanel;
   }
@@ -4443,6 +4456,33 @@ document.querySelectorAll('[data-toggle-password]').forEach(function(button) {
       closedIcon.classList.toggle('hidden', !showing);
     }
   });
+});
+
+// Auth message color states: color sign-in/sign-up feedback by meaning
+// (rose = error, green = success, cyan = neutral info) instead of one fixed color.
+const AUTH_MSG_SUCCESS_RE = /(sent|successful|success|created|welcome|সফল|সম্পন্ন|পাঠানো হয়েছে|হয়েছে|স্বাগতম|تم بنجاح|أُرسل|تم إرسال|نجاح)/i;
+const AUTH_MSG_ERROR_RE = /(match|valid|invalid|fail|error|incorrect|wrong|already|exist|must|least|try again|required|check|verify|mismatch|empty|ভুল|মিলছে না|মিলবে না|ব্যর্থ|ত্রুটি|সঠিক নয়|করতে পারেনি|আবার চেষ্টা|প্রয়োজন|খালি|فشل|خطأ|غير صحيح|مطابقة|تحقق|حاول)/i;
+function classifyAuthMessage(text) {
+  const value = String(text || '').trim();
+  if (!value) return 'is-info';
+  if (AUTH_MSG_SUCCESS_RE.test(value)) return 'is-success';
+  if (AUTH_MSG_ERROR_RE.test(value)) return 'is-error';
+  return 'is-info';
+}
+function applyAuthMessageState(el) {
+  if (!el) return;
+  const state = classifyAuthMessage(el.textContent);
+  if (!el.classList.contains(state)) {
+    el.classList.remove('is-error', 'is-success', 'is-info');
+    el.classList.add(state);
+  }
+}
+['login-message', 'register-message'].forEach(function(id) {
+  const el = document.getElementById(id);
+  if (!el || el.dataset.authMsgBound) return;
+  el.dataset.authMsgBound = 'true';
+  applyAuthMessageState(el);
+  new MutationObserver(function() { applyAuthMessageState(el); }).observe(el, { childList: true, characterData: true, subtree: true });
 });
 
 document.querySelectorAll('[data-message-en]').forEach(function(button) {
@@ -5081,10 +5121,26 @@ const loginEmailMode = document.getElementById('login-email-mode');
 function setLoginMode(mode) {
   const emailMode = mode === 'email';
   if (!loginIdInput) return;
+  const authT = function(key, fallback) {
+    try {
+      if (window.aloI18n && typeof window.aloI18n.t === 'function') {
+        const val = window.aloI18n.t(key);
+        if (val && val !== key) return val;
+      }
+    } catch (e) {}
+    return fallback;
+  };
   loginIdInput.type = emailMode ? 'email' : 'tel';
   loginIdInput.inputMode = emailMode ? 'email' : 'tel';
-  loginIdInput.placeholder = emailMode ? 'Enter your email address' : 'Enter your phone number';
+  loginIdInput.placeholder = emailMode ? authT('email_input_placeholder', 'Enter your email address') : authT('phone_placeholder', 'Enter your phone number');
+  loginIdInput.setAttribute('data-i18n-placeholder', emailMode ? 'email_input_placeholder' : 'phone_placeholder');
   loginIdInput.autocomplete = emailMode ? 'email' : 'tel';
+  // Keep the field label in sync with the selected sign-in method (was stuck on "Phone number")
+  const loginIdLabel = document.querySelector('#login-view label[for="login-email"]');
+  if (loginIdLabel) {
+    loginIdLabel.setAttribute('data-i18n', emailMode ? 'email_label' : 'phone_label');
+    loginIdLabel.textContent = emailMode ? authT('email_label', 'Email address') : authT('phone_label', 'Phone number');
+  }
   const prefix = document.getElementById('login-phone-prefix');
   const countryPicker = document.getElementById('login-country-picker-row');
   if (countryPicker) countryPicker.hidden = emailMode;
@@ -6221,6 +6277,34 @@ if (registerForm) {
 
 const sendEmailBtn = document.getElementById('send-email-code');
 if (sendEmailBtn) {
+  let emailCodeCountdownTimer = null;
+  const emailBtnDefaultLabel = sendEmailBtn.textContent.trim() || 'Send Code';
+  function startEmailCodeCountdown(seconds) {
+    if (emailCodeCountdownTimer) clearInterval(emailCodeCountdownTimer);
+    let remaining = seconds;
+    const authT = function(key, fallback) {
+      try {
+        if (window.aloI18n && typeof window.aloI18n.t === 'function') {
+          const val = window.aloI18n.t(key);
+          if (val && val !== key) return val;
+        }
+      } catch (e) {}
+      return fallback;
+    };
+    const update = function() {
+      sendEmailBtn.textContent = remaining > 0 ? (remaining + 's') : authT('send_sms_code', emailBtnDefaultLabel);
+      if (remaining <= 0) {
+        clearInterval(emailCodeCountdownTimer);
+        emailCodeCountdownTimer = null;
+        sendEmailBtn.disabled = false;
+        return;
+      }
+      remaining -= 1;
+    };
+    sendEmailBtn.disabled = true;
+    update();
+    emailCodeCountdownTimer = setInterval(update, 1000);
+  }
   sendEmailBtn.addEventListener('click', async function() {
     const email = (document.getElementById('register-email')?.value || '').trim().toLowerCase();
     const message = document.getElementById('register-message');
@@ -6233,7 +6317,7 @@ if (sendEmailBtn) {
       sessionStorage.setItem('alo_email_otp_token', result.token);
       if (message) message.textContent = result.message;
       document.getElementById('register-email-code')?.focus();
-      setTimeout(() => { sendEmailBtn.disabled = false; }, 60000);
+      startEmailCodeCountdown(60);
     } catch (error) { if (message) message.textContent = error.message; sendEmailBtn.disabled = false; }
   });
 }
@@ -15108,8 +15192,16 @@ function initApp() {
     updateHomeMemberUpdates();
     if (typeof initSupabaseLiveSync === 'function') initSupabaseLiveSync(savedUser);
 
-    // Open HOME panel so the banner carousel is immediately visible on first load!
-    openDashboardPanel('home');
+    // Restore the page the user was on before the refresh (panel + view).
+    // Falls back to HOME so the banner carousel is immediately visible on first visit.
+    let restorePanel = 'home';
+    try { restorePanel = sessionStorage.getItem('alo_last_panel') || 'home'; } catch (e) {}
+    // Stateful detail panels depend on a runtime selection, so never restore them directly
+    const statefulPanels = ['package-detail', 'mission-submit', 'withdraw-details', 'account-change', 'my-pass', 'personal'];
+    if (!dashboardTitles[restorePanel] || statefulPanels.indexOf(restorePanel) !== -1) {
+      restorePanel = 'home';
+    }
+    openDashboardPanel(restorePanel);
     showView('dashboard');
     ensureHomeBannerMediaReady();
 
@@ -15129,10 +15221,10 @@ function initApp() {
     renderLandingCertificates();
     // Show landing page at "/" before login/register (or route directly if /login or /register requested)
     const initialPath = (window.location.pathname || '/').toLowerCase();
-    const initialHash = (window.location.hash || '').toLowerCase();
-    if (initialPath === '/login' || initialHash === '#login') {
+    const initialHash = (window.location.hash || '').replace(/^#\/?/, '').toLowerCase();
+    if (initialPath === '/login' || initialHash === 'login') {
       showView('login');
-    } else if (initialPath === '/register' || initialHash === '#register') {
+    } else if (initialPath === '/register' || initialHash === 'register') {
       showView('register');
     } else {
       showView('landing');

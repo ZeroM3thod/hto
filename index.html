@@ -1162,7 +1162,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         <section id="login-view" class="page-view" aria-label="লগইন" hidden style="background: var(--color-profile-bg) !important; min-height: 100vh;">
       <div class="mx-auto w-full max-w-[480px] min-h-screen flex flex-col relative overflow-hidden bg-transparent">
         <!-- Decorative Concentric Circles at top-right -->
-        <svg class="absolute -top-10 -right-20 w-[320px] h-[320px] pointer-events-none opacity-20 z-0" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg class="login-decor-circles absolute -top-10 -right-20 w-[320px] h-[320px] pointer-events-none opacity-20 z-0" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
           <circle cx="210" cy="90" r="40" stroke="#ffffff" stroke-width="1.2"/>
           <circle cx="210" cy="90" r="85" stroke="#ffffff" stroke-width="1.2"/>
           <circle cx="210" cy="90" r="135" stroke="#ffffff" stroke-width="1.2"/>
@@ -1190,7 +1190,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         </div>
 
         <!-- Top Section (Header + Hero) -->
-        <div class="relative z-10 px-6 pt-5 pb-6 flex flex-col">
+        <div class="login-hero-section relative z-10 px-6 pt-5 pb-6 flex flex-col">
           <!-- Header -->
           <div class="flex items-center justify-between mb-4">
             <!-- Logo with NO box, NO border, NO container background -->
@@ -1207,11 +1207,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         </div>
 
         <!-- Bottom Dark Navy Card Section (#0a1747) with 28px rounded top -->
-        <div class="relative z-10 flex-1 bg-[#0a1747] rounded-t-[28px] shadow-[-8px_30px_rgba(4,12,38,0.45)] px-6 pt-7 pb-10 flex flex-col">
+        <div class="login-card-section relative z-10 flex-1 bg-[#0a1747] rounded-t-[28px] shadow-[-8px_30px_rgba(4,12,38,0.45)] px-6 pt-7 pb-10 flex flex-col">
           <form id="login-form" class="space-y-4" novalidate autocomplete="off">
             <div class="flex gap-2" role="group" aria-label="Sign in method">
-              <button type="button" id="login-phone-mode" class="flex-1 rounded-lg bg-[#1e90ff] px-3 py-2 text-white" aria-pressed="true">Phone</button>
-              <button type="button" id="login-email-mode" class="flex-1 rounded-lg bg-[#141e3c] px-3 py-2 text-[#8da6cc]" aria-pressed="false">Email</button>
+              <button type="button" id="login-phone-mode" class="flex-1 rounded-lg bg-[#1e90ff] px-3 py-2 text-white" aria-pressed="true" data-i18n="login_mode_phone">Phone</button>
+              <button type="button" id="login-email-mode" class="flex-1 rounded-lg bg-[#141e3c] px-3 py-2 text-[#8da6cc]" aria-pressed="false" data-i18n="login_mode_email">Email</button>
             </div>
             <!-- Country selector belongs to phone sign-in mode -->
             <div id="login-country-picker-row">
@@ -1397,16 +1397,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             </div>
 
             <div class="phone-register-row">
-              <span class="phone-register-icon" aria-hidden="true">@</span>
+              <span class="phone-register-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
+              </span>
               <label class="sr-only" for="register-email">Email</label>
               <input id="register-email" name="email" type="email" autocomplete="email" placeholder="Email address" required>
             </div>
 
             <div class="phone-register-row phone-register-code-row">
-              <span class="phone-register-icon" aria-hidden="true">✉</span>
+              <span class="phone-register-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"></path><path d="m9 12 2.2 2.2 4.3-4.4"></path></svg>
+              </span>
               <label class="sr-only" for="register-email-code">Email verification code</label>
               <input id="register-email-code" name="email-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email verification code" maxlength="8" required>
-              <button type="button" id="send-email-code" class="phone-register-code-button">Send Code</button>
+              <button type="button" id="send-email-code" class="phone-register-code-button" data-i18n="send_sms_code">Send Code</button>
             </div>
 
             <div class="phone-register-row">
@@ -1440,10 +1444,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             </div>
 
             <p id="register-message" class="phone-register-message" role="status" aria-live="polite"></p>
-            <button type="submit" class="phone-register-submit">Sign Up Now</button>
+            <button type="submit" class="phone-register-submit" data-i18n="signup_submit">Sign Up Now</button>
           </form>
 
-          <p class="phone-register-login">Already have an account? <button type="button" data-view="login">Log In</button></p>
+          <p class="phone-register-login"><span data-i18n="already_account">Already have an account?</span> <button type="button" data-view="login" data-i18n="login_btn">Log In</button></p>
         </main>
       </div>
     </section>
@@ -6152,6 +6156,167 @@ html body #login-view h1{font-family:var(--md-font)!important;font-size:clamp(1.
 html body #login-view .field-box-wrapper{background:color-mix(in srgb,var(--color-profile-card) 78%,transparent)!important;border:0!important;border-bottom:1px solid color-mix(in srgb,var(--color-profile-border) 78%,transparent)!important;border-radius:0!important}
 html body #login-view .field-box-wrapper:focus-within{background:color-mix(in srgb,var(--color-profile-card) 94%,var(--color-profile-blue))!important;border-bottom-color:var(--color-profile-cyan)!important;box-shadow:none!important}
 html body #login-view #login-submit-btn{background:var(--md-primary)!important;border-radius:var(--md-shape-full)!important;box-shadow:none!important}
+</style>
+<style>
+/* ==========================================================================
+   AUTH PAGES DESIGN FIXES — sign-in (#login-view) & sign-up (#register-view)
+   1) Remove legacy text-glyph ::before icons (♙ ✉ ▣) that overlap SVG icons
+   2) Normalize verification-code row (truncated input, mixed row heights)
+   3) Align "Send Code" button with the Material primary submit style
+   4) 16px inputs on register (prevents iOS auto-zoom, matches login)
+   5) Custom remember-me checkbox, autofill fix, disabled submit state
+   6) Login hero gradient + card surface (visual hierarchy, matches register)
+   7) Soft-mask decorative circles & register hero gradient (no hard seams)
+   8) Position the social orbit satellites (were an unstyled vertical cluster)
+   9) Message color states: error (rose) / success (green) / info (cyan)
+   ========================================================================== */
+
+/* --- 1) Kill legacy glyph pseudo-icons on all register rows --- */
+html body #register-form > div::before,
+html body #register-form > div:first-of-type::before,
+html body #register-form > div:nth-of-type(2)::before,
+html body #register-form > div:nth-of-type(3)::before,
+html body #register-form > div:nth-of-type(4)::before {
+  content: none !important;
+}
+
+/* --- 2) Verification-code row: single row, same height as the others --- */
+html body #register-view .phone-register-code-row {
+  min-height: 3.2rem !important;
+  gap: 0.6rem !important;
+}
+html body #register-view .phone-register-code-row .phone-register-icon {
+  flex: 0 0 2rem !important;
+}
+html body #register-view .phone-register-code-row input#register-email-code {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding-right: 0.25rem !important;
+}
+html body #register-view #send-email-code {
+  flex: 0 0 auto !important;
+  min-height: 2.5rem !important;
+  min-width: 0 !important;
+  padding: 0.35rem 0.8rem !important;
+  font-size: 0.74rem !important;
+  letter-spacing: 0.01em;
+  border-radius: var(--md-shape-full, 999px) !important;
+  background: var(--md-primary, #1877f2) !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: filter 0.15s ease, opacity 0.15s ease !important;
+}
+html body #register-view #send-email-code:hover:not(:disabled) { filter: brightness(1.08); }
+html body #register-view #send-email-code:disabled { opacity: 0.6; cursor: wait; }
+
+/* --- 4) 16px register inputs: no mobile auto-zoom on focus --- */
+html body #register-view .phone-register-row input {
+  font-size: 16px !important;
+}
+
+/* --- 5) Disabled submit state (both pages) --- */
+html body #register-form .phone-register-submit:disabled,
+html body #login-view #login-submit-btn:disabled {
+  opacity: 0.65 !important;
+  cursor: wait !important;
+  filter: saturate(0.85);
+}
+
+/* --- 5) Chrome autofill on dark fields (both pages) --- */
+html body #login-view input:-webkit-autofill,
+html body #login-view input:-webkit-autofill:hover,
+html body #login-view input:-webkit-autofill:focus,
+html body #register-view input:-webkit-autofill,
+html body #register-view input:-webkit-autofill:hover,
+html body #register-view input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #eaf2ff !important;
+  -webkit-box-shadow: 0 0 0 1000px #16213f inset !important;
+  caret-color: #eaf2ff !important;
+  transition: background-color 9999s ease-out !important;
+}
+
+/* --- 5) Custom remember-me checkbox (was an unstyled native white box) --- */
+html body #login-remember-me {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 5px !important;
+  border: 1.5px solid #2b62b8 !important;
+  background: #10204a !important;
+  cursor: pointer !important;
+  flex: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+html body #login-remember-me:hover { border-color: #3d7ade !important; }
+html body #login-remember-me:checked {
+  background: #1e90ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.5 5 9l4.5-5.5' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 12px no-repeat !important;
+  border-color: #1e90ff !important;
+}
+html body #login-remember-me:focus-visible { outline: 2px solid var(--md-tertiary, #35c6e7); outline-offset: 2px; }
+
+/* --- 6) Login hero gradient — same treatment as the register hero --- */
+html body #login-view .login-hero-section {
+  background: linear-gradient(165deg,
+    color-mix(in srgb, var(--color-profile-blue-text) 26%, var(--color-profile-bg)) 0%,
+    color-mix(in srgb, var(--color-profile-blue) 14%, var(--color-profile-bg)) 55%,
+    var(--color-profile-bg) 100%) !important;
+}
+/* Login bottom card: subtle elevated surface so the rounded-top card reads */
+html body #login-view .login-card-section {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--color-profile-card) 92%, var(--color-profile-bg)) 0%,
+    color-mix(in srgb, var(--color-profile-card) 70%, var(--color-profile-bg)) 100%) !important;
+  border-radius: 28px 28px 0 0 !important;
+  box-shadow: 0 -14px 34px rgba(3, 10, 32, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* --- 7) Fade decorative circles before the container edge (no hard clip) --- */
+html body #login-view .login-decor-circles {
+  -webkit-mask-image: radial-gradient(135% 135% at 100% 0%, #000 52%, transparent 76%);
+  mask-image: radial-gradient(135% 135% at 100% 0%, #000 52%, transparent 76%);
+}
+
+/* --- 7) Register hero gradient: vertical fade, no side/bottom seams --- */
+html body #register-view .phone-register-hero {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--color-profile-blue-text) 24%, var(--color-profile-bg)) 0%,
+    color-mix(in srgb, var(--color-profile-blue) 10%, var(--color-profile-bg)) 55%,
+    var(--color-profile-bg) 100%) !important;
+}
+
+/* --- 8) Social orbit satellites: placed on the rings (were unstyled) --- */
+html body #register-view .registration-orbit-art {
+  right: 1.5rem !important;
+}
+html body #register-view .registration-orbit-art .social-orbit-logo {
+  position: absolute !important;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 6px rgba(18, 100, 201, 0.55));
+  animation: auth-satellite-float 5.2s ease-in-out infinite;
+}
+html body #register-view .registration-orbit-art .social-orbit-tiktok { top: 2%; right: 4%; animation-delay: 0s; }
+html body #register-view .registration-orbit-art .social-orbit-facebook { top: 42%; right: 0%; animation-delay: 1.2s; }
+html body #register-view .registration-orbit-art .social-orbit-youtube { top: 74%; right: 14%; animation-delay: 2.4s; }
+@keyframes auth-satellite-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #register-view .registration-orbit-art .social-orbit-logo { animation: none; }
+}
+
+/* --- 9) Message color states (JS adds .is-error / .is-success / .is-info) --- */
+html body #register-message.is-error,
+html body #login-message.is-error { color: #fb7185 !important; }
+html body #register-message.is-success,
+html body #login-message.is-success { color: #34d399 !important; }
+html body #register-message.is-info,
+html body #login-message.is-info { color: #35c6e7 !important; }
 </style>
 </body>
 </html>

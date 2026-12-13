@@ -83,6 +83,10 @@
       'country_in': '🇮🇳 ভারত (+91)',
       'phone_label': 'ফোন নম্বর',
       'phone_placeholder': 'আপনার ফোন নম্বর লিখুন',
+      'login_mode_phone': 'ফোন',
+      'login_mode_email': 'ইমেইল',
+      'email_label': 'ইমেইল ঠিকানা',
+      'email_input_placeholder': 'আপনার ইমেইল ঠিকানা লিখুন',
       'password_label': 'পাসওয়ার্ড',
       'forgot_password': 'পাসওয়ার্ড ভুলে গেছেন?',
       'password_placeholder': 'আপনার পাসওয়ার্ড লিখুন',
@@ -335,6 +339,10 @@
       'country_in': '🇮🇳 India (+91)',
       'phone_label': 'Phone number',
       'phone_placeholder': 'Enter your phone number',
+      'login_mode_phone': 'Phone',
+      'login_mode_email': 'Email',
+      'email_label': 'Email address',
+      'email_input_placeholder': 'Enter your email address',
       'password_label': 'Password',
       'forgot_password': 'Forgot password?',
       'password_placeholder': 'Enter your password',
@@ -587,6 +595,10 @@
       'country_in': '🇮🇳 الهند (+91)',
       'phone_label': 'رقم الهاتف',
       'phone_placeholder': 'أدخل رقم هاتفك',
+      'login_mode_phone': 'الهاتف',
+      'login_mode_email': 'البريد الإلكتروني',
+      'email_label': 'البريد الإلكتروني',
+      'email_input_placeholder': 'أدخل بريدك الإلكتروني',
       'password_label': 'كلمة المرور',
       'forgot_password': 'نسيت كلمة المرور؟',
       'password_placeholder': 'أدخل كلمة المرور',
@@ -1719,6 +1731,16 @@
       bn: 'আপনার পাসওয়ার্ড লিখুন',
       en: 'Enter your password',
       ar: 'أدخل كلمة المرور'
+    },
+    'register-email': {
+      bn: 'আপনার ইমেইল লিখুন',
+      en: 'Email address',
+      ar: 'أدخل بريدك الإلكتروني'
+    },
+    'register-email-code': {
+      bn: 'ইমেইল কোড লিখুন',
+      en: 'Email verification code',
+      ar: 'رمز التحقق البريدي'
     },
     'register-phone': {
       bn: 'ফোন নম্বর লিখুন',

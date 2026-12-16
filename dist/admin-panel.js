@@ -2027,7 +2027,7 @@ const DEFAULT_PACKAGE_CONFIGS = {
   LV3: { count: 15, rewardUsd: 0.40, priceUsd: 285.71, reward: 0.40, price: 285.71, validityDays: 30, currency: 'USD', nameBn: 'LV3', nameEn: 'LV3', nameAr: 'LV3' },
   LV4: { count: 25, rewardUsd: 0.48, priceUsd: 666.67, reward: 0.48, price: 666.67, validityDays: 30, currency: 'USD', nameBn: 'LV4', nameEn: 'LV4', nameAr: 'LV4' },
   LV5: { count: 35, rewardUsd: 0.56, priceUsd: 1190.48, reward: 0.56, price: 1190.48, validityDays: 30, currency: 'USD', nameBn: 'LV5', nameEn: 'LV5', nameAr: 'LV5' },
-  LV6: { count: 50, rewardUsd: 0.79, priceUsd: 2380.95, reward: 0.79, price: 2380.95, validityDays: 30, currency: 'USD', nameBn: 'LV6', nameEn: 'LV6', nameAr: 'LV6' }
+  LV6: { count: 50, rewardUsd: 0.79, priceUsd: 2380.95, reward: 0.79, price: 2380.95, validityDays: 30, currency: 'USD', comingSoon: true, nameBn: 'LV6', nameEn: 'LV6', nameAr: 'LV6' }
 };
 
 const DEFAULT_SALARY_PAGE_CONFIG = {
@@ -2265,6 +2265,7 @@ function normalizePackagesMap(rawPackages) {
       price: priceUsd,
       validityDays: Number.isFinite(parsedValidity) && parsedValidity >= 1 ? parsedValidity : def.validityDays,
       currency: 'USD',
+      comingSoon: src.comingSoon == null ? Boolean(def.comingSoon) : Boolean(src.comingSoon),
       nameBn: (rawBn && !LEGACY_ADMIN_PKG_RE.test(rawBn)) ? rawBn : def.nameBn,
       nameEn: (rawEn && !LEGACY_ADMIN_PKG_RE.test(rawEn)) ? rawEn : def.nameEn,
       nameAr: (rawAr && !LEGACY_ADMIN_PKG_RE.test(rawAr)) ? rawAr : def.nameAr
@@ -2284,7 +2285,7 @@ function syncEditUserPackageOptions(packagesObj) {
     const pkg = pkgs[lvl];
     const usdPrice = Number(pkg.priceUsd || 0);
     const priceLabel = usdPrice === 0 ? 'Free' : `$${usdPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
-    opt.textContent = `${lvl} (${pkg.nameEn} - ${priceLabel})`;
+    opt.textContent = `${lvl} (${pkg.nameEn} - ${priceLabel})${pkg.comingSoon ? ' · ⏳ Coming Soon' : ''}`;
   });
   if (currentVal) selectEl.value = currentVal;
 }
@@ -2323,7 +2324,9 @@ function renderPackageConfigEditor(packagesObj, force = false) {
     const rewardFmt = Number(p.rewardUsd || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const dailyFmt = dailyUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const totalFmt = totalValidityUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const ctaPreview = priceUsd === 0 ? `$0.00 Free` : `$${priceFmt} USD · Unlock now`;
+    const isComingSoonRow = Boolean(p.comingSoon);
+    const ctaPreview = isComingSoonRow ? '⏳ Coming Soon' : priceUsd === 0 ? `$0.00 Free` : `$${priceFmt} USD · Unlock now`;
+    const ctaPreviewStyle = isComingSoonRow ? 'background:linear-gradient(90deg,#b45309,#d97706,#f7bd3a);color:#231000;' : 'background:linear-gradient(90deg,#1264c9,#168bff,#35c6e7);';
     const isFreeTier = lvl === 'LV0';
 
     return `
@@ -2335,8 +2338,9 @@ function renderPackageConfigEditor(packagesObj, force = false) {
               <span class="px-2.5 py-0.5 rounded-md bg-sky-400/20 border border-sky-300/40 text-xs font-extrabold font-mono tracking-wide text-sky-200">${lvl}</span>
               <span class="text-sm font-bold text-white" data-pkg-title-preview="${lvl}">${escapeHtml(p.nameEn)}</span>
               ${isFreeTier ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Free Trial</span>' : ''}
+              <label data-pkg-soon-wrap="${lvl}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer select-none ${isComingSoonRow ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50' : 'bg-white/10 text-sky-100/80 border border-white/25'}"><input type="checkbox" data-pkg-level="${lvl}" data-pkg-field="comingSoon" class="pkg-cfg-soon accent-amber-400 cursor-pointer" ${isComingSoonRow ? 'checked' : ''} /><span>⏳ Coming Soon</span></label>
             </div>
-            <span class="px-3 py-1 rounded-full text-[11px] font-bold font-mono text-white shadow-sm" style="background: linear-gradient(90deg, #1264c9 0%, #168bff 55%, #35c6e7 100%);" data-pkg-cta-preview="${lvl}">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold font-mono text-white shadow-sm" style="${ctaPreviewStyle}" data-pkg-cta-preview="${lvl}">
               ${ctaPreview}
             </span>
           </div>
@@ -2445,15 +2449,27 @@ function renderPackageConfigEditor(packagesObj, force = false) {
       }
       if (valPrevEl) valPrevEl.textContent = `${v} ${v === 1 ? 'Day' : 'Days'}`;
       if (ctaEl) {
-        ctaEl.textContent = pr === 0
+        const soon = container.querySelector(`[data-pkg-level="${lvl}"][data-pkg-field="comingSoon"]`)?.checked;
+        ctaEl.textContent = soon ? '⏳ Coming Soon' : pr === 0
           ? '$0.00 Free'
           : `$${pr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD · Unlock now`;
+        ctaEl.style.background = soon ? 'linear-gradient(90deg,#b45309,#d97706,#f7bd3a)' : 'linear-gradient(90deg,#1264c9,#168bff,#35c6e7)';
+        ctaEl.style.color = soon ? '#231000' : '#fff';
       }
       if (titleEl && nameInp) titleEl.textContent = nameInp.value.trim() || lvl;
     };
     inp.addEventListener('input', onPkgInput);
     inp.addEventListener('change', () => { packageEditorDirty = true; });
   });
+  container.querySelectorAll('.pkg-cfg-soon').forEach(chk => chk.addEventListener('change', () => {
+    packageEditorDirty = true;
+    const lvl = chk.dataset.pkgLevel;
+    const wrap = container.querySelector(`[data-pkg-soon-wrap="${lvl}"]`);
+    if (wrap) wrap.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer select-none ${chk.checked ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50' : 'bg-white/10 text-sky-100/80 border border-white/25'}`;
+    const price = parseFloat(container.querySelector(`[data-pkg-level="${lvl}"][data-pkg-field="priceUsd"]`)?.value || '0') || 0;
+    const cta = container.querySelector(`[data-pkg-cta-preview="${lvl}"]`);
+    if (cta) { cta.textContent = chk.checked ? '⏳ Coming Soon' : price === 0 ? '$0.00 Free' : `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD · Unlock now`; cta.style.background = chk.checked ? 'linear-gradient(90deg,#b45309,#d97706,#f7bd3a)' : 'linear-gradient(90deg,#1264c9,#168bff,#35c6e7)'; cta.style.color = chk.checked ? '#231000' : '#fff'; }
+  }));
 }
 
 function collectPackagesFromForm() {
@@ -2471,6 +2487,7 @@ function collectPackagesFromForm() {
     const priceUsdVal = parseFloat(getVal('priceUsd'));
     const validityVal = parseInt(getVal('validityDays'), 10);
     const cleanName = String(getVal('nameEn')).trim() || def.nameEn;
+    const comingSoonEl = container.querySelector(`[data-pkg-level="${lvl}"][data-pkg-field="comingSoon"]`);
 
     const finalCount = Number.isFinite(countVal) && countVal >= 1 ? countVal : def.count;
     const finalRewardUsd = Number.isFinite(rewardUsdVal) && rewardUsdVal >= 0 ? Number(rewardUsdVal.toFixed(2)) : def.rewardUsd;
@@ -2486,6 +2503,7 @@ function collectPackagesFromForm() {
       price: finalPriceUsd,
       validityDays: finalValidity,
       currency: 'USD',
+      comingSoon: Boolean(comingSoonEl && comingSoonEl.checked),
       nameBn: cleanName,
       nameEn: cleanName,
       nameAr: cleanName

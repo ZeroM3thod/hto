@@ -6445,13 +6445,13 @@ const packageTaskSettings = {
 };
 
 const packageData = {
-  LV0: { name: 'LV0', nameBn: 'LV0', nameAr: 'LV0', nameEn: 'LV0', price: 0, priceUsd: 0, count: 5, reward: 0.16, rewardUsd: 0.16, dailyIncome: 0.80, dailyIncomeUsd: 0.80, validityDays: 5, desc: '5 Daily Tasks · $0.16 / task' },
-  LV1: { name: 'LV1', nameBn: 'LV1', nameAr: 'LV1', nameEn: 'LV1', price: 27.78, priceUsd: 27.78, count: 6, reward: 0.24, rewardUsd: 0.24, dailyIncome: 1.44, dailyIncomeUsd: 1.44, validityDays: 30, desc: '6 Daily Tasks · $0.24 / task' },
-  LV2: { name: 'LV2', nameBn: 'LV2', nameAr: 'LV2', nameEn: 'LV2', price: 59.52, priceUsd: 59.52, count: 12, reward: 0.32, rewardUsd: 0.32, dailyIncome: 3.84, dailyIncomeUsd: 3.84, validityDays: 30, desc: '12 Daily Tasks · $0.32 / task' },
-  LV3: { name: 'LV3', nameBn: 'LV3', nameAr: 'LV3', nameEn: 'LV3', price: 285.71, priceUsd: 285.71, count: 15, reward: 0.40, rewardUsd: 0.40, dailyIncome: 6.00, dailyIncomeUsd: 6.00, validityDays: 30, desc: '15 Daily Tasks · $0.40 / task' },
-  LV4: { name: 'LV4', nameBn: 'LV4', nameAr: 'LV4', nameEn: 'LV4', price: 666.67, priceUsd: 666.67, count: 25, reward: 0.48, rewardUsd: 0.48, dailyIncome: 12.00, dailyIncomeUsd: 12.00, validityDays: 30, desc: '25 Daily Tasks · $0.48 / task' },
-  LV5: { name: 'LV5', nameBn: 'LV5', nameAr: 'LV5', nameEn: 'LV5', price: 1190.48, priceUsd: 1190.48, count: 35, reward: 0.56, rewardUsd: 0.56, dailyIncome: 19.60, dailyIncomeUsd: 19.60, validityDays: 30, desc: '35 Daily Tasks · $0.56 / task' },
-  LV6: { name: 'LV6', nameBn: 'LV6', nameAr: 'LV6', nameEn: 'LV6', price: 2380.95, priceUsd: 2380.95, count: 50, reward: 0.79, rewardUsd: 0.79, dailyIncome: 39.50, dailyIncomeUsd: 39.50, validityDays: 30, desc: '50 Daily Tasks · $0.79 / task' }
+  LV0: { name: 'LV0', nameBn: 'LV0', nameAr: 'LV0', nameEn: 'LV0', price: 0, priceUsd: 0, count: 5, reward: 0.16, rewardUsd: 0.16, dailyIncome: 0.80, dailyIncomeUsd: 0.80, validityDays: 5, comingSoon: false, desc: '5 Daily Tasks · $0.16 / task' },
+  LV1: { name: 'LV1', nameBn: 'LV1', nameAr: 'LV1', nameEn: 'LV1', price: 27.78, priceUsd: 27.78, count: 6, reward: 0.24, rewardUsd: 0.24, dailyIncome: 1.44, dailyIncomeUsd: 1.44, validityDays: 30, comingSoon: false, desc: '6 Daily Tasks · $0.24 / task' },
+  LV2: { name: 'LV2', nameBn: 'LV2', nameAr: 'LV2', nameEn: 'LV2', price: 59.52, priceUsd: 59.52, count: 12, reward: 0.32, rewardUsd: 0.32, dailyIncome: 3.84, dailyIncomeUsd: 3.84, validityDays: 30, comingSoon: false, desc: '12 Daily Tasks · $0.32 / task' },
+  LV3: { name: 'LV3', nameBn: 'LV3', nameAr: 'LV3', nameEn: 'LV3', price: 285.71, priceUsd: 285.71, count: 15, reward: 0.40, rewardUsd: 0.40, dailyIncome: 6.00, dailyIncomeUsd: 6.00, validityDays: 30, comingSoon: false, desc: '15 Daily Tasks · $0.40 / task' },
+  LV4: { name: 'LV4', nameBn: 'LV4', nameAr: 'LV4', nameEn: 'LV4', price: 666.67, priceUsd: 666.67, count: 25, reward: 0.48, rewardUsd: 0.48, dailyIncome: 12.00, dailyIncomeUsd: 12.00, validityDays: 30, comingSoon: false, desc: '25 Daily Tasks · $0.48 / task' },
+  LV5: { name: 'LV5', nameBn: 'LV5', nameAr: 'LV5', nameEn: 'LV5', price: 1190.48, priceUsd: 1190.48, count: 35, reward: 0.56, rewardUsd: 0.56, dailyIncome: 19.60, dailyIncomeUsd: 19.60, validityDays: 30, comingSoon: false, desc: '35 Daily Tasks · $0.56 / task' },
+  LV6: { name: 'LV6', nameBn: 'LV6', nameAr: 'LV6', nameEn: 'LV6', price: 2380.95, priceUsd: 2380.95, count: 50, reward: 0.79, rewardUsd: 0.79, dailyIncome: 39.50, dailyIncomeUsd: 39.50, validityDays: 30, comingSoon: true, desc: '50 Daily Tasks · $0.79 / task' }
 };
 
 function getPackagePriceUsd(level) {
@@ -6487,6 +6487,22 @@ function getPackageName(level, lang) {
   return pkg.nameEn || pkg.nameBn;
 }
 
+function getPackageComingSoon(level) {
+  const pkg = packageData[String(level || '').toUpperCase().trim()];
+  return Boolean(pkg && pkg.comingSoon);
+}
+window.getPackageComingSoon = getPackageComingSoon;
+
+function getPackageComingSoonLabels(lang) {
+  const l = normalizeAppLang(lang || getActiveLang());
+  return {
+    badge: tLang(l, '⏳ শীঘ্রই আসছে', '⏳ Coming Soon', '⏳ قريباً'),
+    notice: tLang(l, 'এই প্যাকেজটি খুব শীঘ্রই চালু হচ্ছে। বর্তমানে ক্রয় সাময়িকভাবে বন্ধ রয়েছে — অপেক্ষায় থাকুন!', 'This package is launching very soon. Purchases are temporarily unavailable — stay tuned!', 'هذه الباقة ستُطلق قريباً جداً. الشراء غير متاح حالياً — تابعنا!'),
+    toast: tLang(l, '⏳ এই প্যাকেজটি এখনো চালু হয়নি (Coming Soon)। ক্রয় সাময়িকভাবে বন্ধ রয়েছে।', '⏳ This package has not launched yet (Coming Soon). Purchases are temporarily unavailable.', '⏳ هذه الباقة لم تُطلق بعد (قريباً). الشراء غير متاح حالياً.')
+  };
+}
+window.getPackageComingSoonLabels = getPackageComingSoonLabels;
+
 const LEVEL_ORDER = ['LV0', 'LV1', 'LV2', 'LV3', 'LV4', 'LV5', 'LV6'];
 
 function applyRemotePackageConfigs(packagesObj, skipCacheWrite) {
@@ -6509,6 +6525,7 @@ function applyRemotePackageConfigs(packagesObj, skipCacheWrite) {
       const parsedPriceUsd = hasExplicitPriceUsd ? parseFloat(src.priceUsd) : NaN;
       const parsedRewardUsd = hasExplicitRewardUsd ? parseFloat(src.rewardUsd) : NaN;
       const parsedValidity = parseInt(src.validityDays, 10);
+      const nextComingSoon = src.comingSoon == null ? Boolean(targetPkg.comingSoon) : Boolean(src.comingSoon);
 
       const nextCount = Number.isFinite(parsedCount) && parsedCount >= 1 ? parsedCount : targetPkg.count;
       const nextPriceUsd = (Number.isFinite(parsedPriceUsd) && parsedPriceUsd >= 0)
@@ -6544,7 +6561,7 @@ function applyRemotePackageConfigs(packagesObj, skipCacheWrite) {
         targetPkg.validityDays !== nextValidity ||
         targetPkg.nameBn !== nextBn ||
         targetPkg.nameEn !== nextEn ||
-        targetPkg.nameAr !== nextAr
+        targetPkg.nameAr !== nextAr || Boolean(targetPkg.comingSoon) !== nextComingSoon
       ) {
         changed = true;
       }
@@ -6565,6 +6582,7 @@ function applyRemotePackageConfigs(packagesObj, skipCacheWrite) {
       targetPkg.nameEn = nextEn;
       targetPkg.nameAr = nextAr;
       targetPkg.name = nextEn;
+      targetPkg.comingSoon = nextComingSoon;
       targetPkg.desc = `${nextCount} Daily Tasks · $${nextRewardUsd.toFixed(2)} / task`;
     }
 
@@ -6579,7 +6597,8 @@ function applyRemotePackageConfigs(packagesObj, skipCacheWrite) {
       currency: 'USD',
       nameBn: targetPkg.nameBn,
       nameEn: targetPkg.nameEn,
-      nameAr: targetPkg.nameAr
+      nameAr: targetPkg.nameAr,
+      comingSoon: Boolean(targetPkg.comingSoon)
     };
   });
 
@@ -6916,6 +6935,13 @@ function syncVipOwnedSeal(cardEl, shouldShow) {
   }
 }
 
+if (!document.getElementById('alo-coming-soon-package-styles')) {
+  const style = document.createElement('style');
+  style.id = 'alo-coming-soon-package-styles';
+  style.textContent = '#records-panel .vip-card-cta--soon{background:linear-gradient(90deg,#b45309,#d97706,#f7bd3a);color:#231000;border:1px solid rgba(255,209,102,.62);cursor:default}#records-panel .vip-soon-stamp{position:absolute;top:10px;right:10px;z-index:6;padding:5px 12px;border-radius:9999px;background:linear-gradient(90deg,#b45309,#d97706,#f7bd3a);color:#231000;font-size:11px;font-weight:900;pointer-events:none}#records-panel .vip-soon-dim{position:absolute;inset:0;z-index:4;background:rgba(3,13,36,.42);pointer-events:none;border-radius:16px}#package-detail-panel .pkg-hero-soon-pill{position:absolute;top:12px;right:12px;z-index:30;padding:5px 13px;border-radius:9999px;background:linear-gradient(90deg,#b45309,#d97706,#f7bd3a);color:#231000;font-size:11px;font-weight:900}';
+  document.head.appendChild(style);
+}
+
 function updateVipHallRooms() {
   const user = getCurrentUser();
   const userLevel = (user && user.packageLevel) || 'LV0';
@@ -6932,6 +6958,15 @@ function updateVipHallRooms() {
       current: tLang(lang, 'বর্তমান স্তর', 'Current Tier', 'المستوى الحالي'),
       dailyWork: tLang(lang, 'দৈনন্দিন কর্ম:', 'Daily Tasks:', 'المهام اليومية:')
     };
+
+    const soonTagExisting = room.querySelector('.hall-soon-tag');
+    if (getPackageComingSoon(lvl) && !isCurrent) {
+      const soonTag = soonTagExisting || document.createElement('span');
+      soonTag.className = 'hall-soon-tag';
+      soonTag.textContent = getPackageComingSoonLabels(lang).badge;
+      soonTag.style.cssText = 'position:absolute;top:8px;right:8px;z-index:5;padding:4px 11px;border-radius:9999px;background:linear-gradient(90deg,#b45309,#d97706,#f7bd3a);color:#231000;font-size:10.5px;font-weight:900;white-space:nowrap;';
+      if (!soonTagExisting) room.appendChild(soonTag);
+    } else if (soonTagExisting) soonTagExisting.remove();
 
     const pkg = packageData[lvl];
     const titleP = room.querySelector('p:not(.hall-daily-work)');
@@ -7002,6 +7037,7 @@ function updateRecordsPanelPackages() {
     btnCurrent: tLang(lang, 'বর্তমান স্তর', 'Current Tier', 'المستوى الحالي'),
     btnPurchased: tLang(lang, 'ক্রয় করা হয়েছে ✓', 'Purchased ✓', 'تم الشراء ✓'),
     btnBuy: tLang(lang, 'আনলক করুন', 'Unlock now', 'فتح الآن'),
+    btnSoon: tLang(lang, '⏳ শীঘ্রই আসছে', '⏳ Coming Soon', '⏳ قريباً'),
     freeText: tLang(lang, 'ফ্রি', 'Free', 'مجاني'),
     tasksUnit: lang === 'bn' ? 'টি' : ''
   };
@@ -7025,6 +7061,7 @@ function updateRecordsPanelPackages() {
     const validityDays = Math.max(1, parseInt(pkg.validityDays, 10) || (level === 'LV0' ? 5 : 30));
     const pkgStatus = getPackageValidityStatus(level, user);
     const isExpiredCard = Boolean(pkgStatus.isOwned && pkgStatus.isExpired);
+    const isComingSoon = getPackageComingSoon(level);
 
     // 1. Update Card Title (LV0 - LV6)
     const titleEl = card.querySelector('.vip-card-title');
@@ -7068,12 +7105,17 @@ function updateRecordsPanelPackages() {
 
     const isCurrent = (level === userLevel);
     const isPurchased = Boolean(user && user.purchasedPackages && user.purchasedPackages.includes(level));
+    const isSoonBlocked = isComingSoon && !isCurrent && !isPurchased;
     const btn = card.querySelector('[data-buy-package]');
     if (btn) {
       if (isExpiredCard && level === 'LV0') {
         btn.textContent = 'EXPIRED';
         btn.disabled = true;
         btn.className = 'package-card-btn vip-card-cta vip-card-cta--current';
+      } else if (isSoonBlocked) {
+        btn.textContent = labels.btnSoon;
+        btn.disabled = true;
+        btn.className = 'package-card-btn vip-card-cta vip-card-cta--soon';
       } else if (isExpiredCard) {
         btn.textContent = `EXPIRED · ${priceLabel}`;
         btn.disabled = false;
@@ -7092,6 +7134,15 @@ function updateRecordsPanelPackages() {
         btn.className = 'package-card-btn vip-card-cta vip-card-cta--buy';
       }
     }
+
+    let soonStamp = card.querySelector('.vip-soon-stamp');
+    let soonDim = card.querySelector('.vip-soon-dim');
+    if (isComingSoon) {
+      if (!soonStamp) { soonStamp = document.createElement('span'); soonStamp.className = 'vip-soon-stamp'; card.appendChild(soonStamp); }
+      soonStamp.textContent = labels.btnSoon;
+      if (isSoonBlocked && !soonDim) { soonDim = document.createElement('div'); soonDim.className = 'vip-soon-dim'; card.insertBefore(soonDim, card.firstChild); }
+      if (!isSoonBlocked && soonDim) soonDim.remove();
+    } else { if (soonStamp) soonStamp.remove(); if (soonDim) soonDim.remove(); }
 
     // 5. Overlay clean EXPIRED stamp image whenever package validity has ended (LV0 - LV6)
     syncLv0ExpiredStamp(card, isExpiredCard);
@@ -7261,12 +7312,20 @@ function renderPackageDetailPage(level) {
   const validityDays = Math.max(1, parseInt(pkg.validityDays, 10) || (level === 'LV0' ? 5 : 30));
   const daysWordEn = validityDays === 1 ? 'Day' : 'Days';
   const daysWordAr = (validityDays >= 3 && validityDays <= 10) ? 'أيام' : 'يوماً';
+  const isSoon = getPackageComingSoon(level);
+  const soonLabels = getPackageComingSoonLabels(lang);
+  const isSoonBlockedDetail = isSoon && level !== userLevel && !(user && user.purchasedPackages && user.purchasedPackages.includes(level));
 
   // 1. Dynamic Professional Hero Banner per Package
   const bannerConfig = packageBanners[level] || packageBanners.LV1;
   const heroBanner = document.getElementById('page-pkg-hero-banner');
   if (heroBanner) {
     heroBanner.className = `relative overflow-hidden rounded-2xl p-5 shadow-2xl transition-all duration-300 ${bannerConfig.gradientClass}`;
+    let pill = heroBanner.querySelector('.pkg-hero-soon-pill');
+    if (isSoon) {
+      if (!pill) { pill = document.createElement('span'); pill.className = 'pkg-hero-soon-pill'; heroBanner.appendChild(pill); }
+      pill.textContent = soonLabels.badge;
+    } else if (pill) pill.remove();
   }
 
   const bannerBadge = document.getElementById('page-pkg-banner-badge');
@@ -7308,6 +7367,15 @@ function renderPackageDetailPage(level) {
       `/ ${validityDays} ${daysWordEn} Validity`,
       `/ صلاحية ${validityDays} ${daysWordAr}`
     );
+  }
+  const oldSoonNotice = document.getElementById('page-pkg-soon-notice');
+  if (oldSoonNotice) oldSoonNotice.remove();
+  if (isSoon && priceEl?.parentElement?.parentElement) {
+    const notice = document.createElement('div');
+    notice.id = 'page-pkg-soon-notice';
+    notice.textContent = `⏳ ${soonLabels.notice}`;
+    notice.style.cssText = 'margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid rgba(247,189,58,.45);background:rgba(180,83,9,.18);color:#ffd166;font-size:12.5px;font-weight:700;';
+    priceEl.parentElement.parentElement.insertAdjacentElement('afterend', notice);
   }
 
   // 3. Rate and Metrics Calculation (Dynamic Validity Days)
@@ -7428,6 +7496,10 @@ function renderPackageDetailPage(level) {
       buyBtn.textContent = 'EXPIRED';
       buyBtn.disabled = true;
       buyBtn.className = 'px-6 py-3 rounded-xl bg-rose-900/60 text-rose-200 font-bold text-sm cursor-default';
+    } else if (isSoonBlockedDetail) {
+      buyBtn.textContent = soonLabels.badge;
+      buyBtn.disabled = true;
+      buyBtn.className = 'px-6 py-3 rounded-xl border border-amber-300/50 bg-amber-500/15 text-amber-200 font-bold text-sm cursor-default';
     } else if (isExpiredPkg) {
       buyBtn.textContent = `EXPIRED · ${tLang(lang, 'পুনরায় ক্রয় করুন', 'Renew Now', 'جدّد الآن')}`;
       buyBtn.disabled = false;
@@ -7519,6 +7591,11 @@ window.closePackageDetailsModal = closePackageDetailsModal;
 // Package Purchase Handling: Real Supabase balance verification and persistence
 function handlePackagePurchase(level, triggerBtn) {
   if (!packageData[level] || level === 'LV0') return;
+  if (getPackageComingSoon(level)) {
+    const guardUser = getCurrentUser();
+    showToastNotification(getPackageComingSoonLabels(getActiveLang(guardUser)).toast);
+    return;
+  }
   if (window.isProcessingPackagePurchase) return;
 
   const user = getCurrentUser();

@@ -1772,7 +1772,7 @@ const DEFAULT_PACKAGE_CONFIGS = {
   LV3: { count: 15, reward: 50, price: 36000, validityDays: 30, nameBn: 'LV3', nameEn: 'LV3', nameHi: 'LV3' },
   LV4: { count: 25, reward: 60, price: 84000, validityDays: 30, nameBn: 'LV4', nameEn: 'LV4', nameHi: 'LV4' },
   LV5: { count: 35, reward: 70, price: 150000, validityDays: 30, nameBn: 'LV5', nameEn: 'LV5', nameHi: 'LV5' },
-  LV6: { count: 50, reward: 100, price: 300000, validityDays: 30, nameBn: 'LV6', nameEn: 'LV6', nameHi: 'LV6' }
+  LV6: { count: 50, reward: 100, price: 300000, validityDays: 30, comingSoon: true, nameBn: 'LV6', nameEn: 'LV6', nameHi: 'LV6' }
 };
 
 let latestSystemConfig = Object.assign({}, DEFAULT_PLATFORM_CONTROLS, {
@@ -1808,6 +1808,7 @@ function normalizePackagesMap(rawPackages) {
       reward: Number.isFinite(parsedReward) && parsedReward >= 0 ? parsedReward : def.reward,
       price: Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : def.price,
       validityDays: Number.isFinite(parsedValidity) && parsedValidity >= 1 ? parsedValidity : def.validityDays,
+      comingSoon: src.comingSoon == null ? Boolean(def.comingSoon) : Boolean(src.comingSoon),
       nameBn: (rawBn && !LEGACY_ADMIN_PKG_RE.test(rawBn)) ? rawBn : def.nameBn,
       nameEn: (rawEn && !LEGACY_ADMIN_PKG_RE.test(rawEn)) ? rawEn : def.nameEn,
       nameHi: (rawHi && !LEGACY_ADMIN_PKG_RE.test(rawHi)) ? rawHi : def.nameHi
@@ -1828,7 +1829,7 @@ function syncEditUserPackageOptions(packagesObj) {
     const pkg = pkgs[lvl];
     const usdPrice = Number(pkg.price) === 0 ? 0 : Number((Number(pkg.price) / rate).toFixed(2));
     const priceLabel = Number(pkg.price) === 0 ? 'Free' : `$${usdPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
-    opt.textContent = `${lvl} (${pkg.nameEn} - ${priceLabel})`;
+    opt.textContent = `${lvl} (${pkg.nameEn} - ${priceLabel})${pkg.comingSoon ? ' · ⏳ Coming Soon' : ''}`;
   });
   if (currentVal) selectEl.value = currentVal;
 }
@@ -1847,6 +1848,8 @@ function renderPackageConfigEditor(packagesObj) {
     const badgeColor = lvl === 'LV0'
       ? 'bg-sky-50 text-sky-700 border-sky-200'
       : 'bg-slate-100 text-slate-800 border-slate-200';
+    const isComingSoonRow = Boolean(p.comingSoon);
+    const pricePreviewTxt = isComingSoonRow ? '⏳ Coming Soon' : `$${priceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     return `
       <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-3" data-pkg-row="${lvl}">
@@ -1854,12 +1857,13 @@ function renderPackageConfigEditor(packagesObj) {
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md border text-xs font-bold font-mono ${badgeColor}">${lvl}</span>
             <span class="text-xs font-semibold text-slate-700">${escapeHtml(p.nameBn)} · ${escapeHtml(p.nameEn)}</span>
+            <label data-pkg-soon-wrap="${lvl}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer select-none ${isComingSoonRow ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-500 border border-slate-200'}"><input type="checkbox" data-pkg-level="${lvl}" data-pkg-field="comingSoon" class="pkg-cfg-soon accent-amber-500 cursor-pointer" ${isComingSoonRow ? 'checked' : ''} /><span>⏳ Coming Soon</span></label>
           </div>
           <div class="text-xs font-medium text-slate-500">
             দৈনিক আয় (Daily):
             <span class="font-mono font-bold text-emerald-700" data-pkg-income="${lvl}">$${dailyUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD</span>
             <span class="mx-1.5 text-slate-300">|</span>
-            দাম: <span class="font-mono font-bold text-slate-800" data-pkg-price-usd="${lvl}">$${priceUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+            দাম: <span class="font-mono font-bold text-slate-800" data-pkg-price-usd="${lvl}">${pricePreviewTxt}</span>
             <span class="mx-1.5 text-slate-300">|</span>
             মেয়াদ: <span class="font-mono font-bold text-sky-700" data-pkg-validity-preview="${lvl}">${p.validityDays} দিন</span>
           </div>
@@ -1936,7 +1940,8 @@ function renderPackageConfigEditor(packagesObj) {
       }
       if (priceUsdEl && priceInp) {
         const prUsd = Number((Math.max(0, parseFloat(priceInp.value || '0') || 0) / curRate).toFixed(2));
-        priceUsdEl.textContent = `$${prUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const soon = container.querySelector(`[data-pkg-level="${lvl}"][data-pkg-field="comingSoon"]`)?.checked;
+        if (!soon) priceUsdEl.textContent = `$${prUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       }
       if (valPrevEl && valInp) {
         const v = Math.max(1, parseInt(valInp.value || '1', 10) || 1);
@@ -1944,6 +1949,14 @@ function renderPackageConfigEditor(packagesObj) {
       }
     });
   });
+  container.querySelectorAll('.pkg-cfg-soon').forEach(chk => chk.addEventListener('change', () => {
+    const lvl = chk.dataset.pkgLevel;
+    const wrap = container.querySelector(`[data-pkg-soon-wrap="${lvl}"]`);
+    if (wrap) wrap.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer select-none ${chk.checked ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-500 border border-slate-200'}`;
+    const priceEl = container.querySelector(`[data-pkg-price-usd="${lvl}"]`);
+    const priceInp = container.querySelector(`[data-pkg-level="${lvl}"][data-pkg-field="price"]`);
+    if (priceEl) { const rate = Number(latestSystemConfig?.usdtRate) || 126; const value = Number(((parseFloat(priceInp?.value || '0') || 0) / rate).toFixed(2)); priceEl.textContent = chk.checked ? '⏳ Coming Soon' : `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+  }));
 }
 
 function collectPackagesFromForm() {
@@ -1960,11 +1973,13 @@ function collectPackagesFromForm() {
     const rewardVal = parseFloat(getVal('reward'));
     const priceVal = parseFloat(getVal('price'));
     const validityVal = parseInt(getVal('validityDays'), 10);
+    const comingSoonEl = container.querySelector(`[data-pkg-level="${lvl}"][data-pkg-field="comingSoon"]`);
     out[lvl] = {
       count: Number.isFinite(countVal) && countVal >= 1 ? countVal : def.count,
       reward: Number.isFinite(rewardVal) && rewardVal >= 0 ? rewardVal : def.reward,
       price: Number.isFinite(priceVal) && priceVal >= 0 ? priceVal : def.price,
       validityDays: Number.isFinite(validityVal) && validityVal >= 1 ? validityVal : def.validityDays,
+      comingSoon: Boolean(comingSoonEl && comingSoonEl.checked),
       nameBn: String(getVal('nameBn')).trim() || def.nameBn,
       nameEn: String(getVal('nameEn')).trim() || def.nameEn,
       nameHi: String(getVal('nameHi')).trim() || def.nameHi

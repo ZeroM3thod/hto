@@ -3046,7 +3046,7 @@ function renderInvitePage() {
   if (initCountEl && !initCountEl.textContent.trim()) initCountEl.textContent = '0';
   if (initNewEl && !initNewEl.textContent.trim()) initNewEl.textContent = '0';
 
-  // Populate dynamic Top Commission summary card from real commission transactions + 6%/2%/1% package & 3%/2%/1% daily task rates
+  // Populate dynamic Top Commission summary card from real commission transactions + 10% package (Tier 1 only) rate
   try {
     const phone = (user && (user.phone || user.accountNumber)) || '';
     const expectedNormPhone = normalizeBdPhone(phone);
@@ -3083,7 +3083,7 @@ function renderInvitePage() {
 
       const viewerCurr = getUserCurrency(user);
 
-      // 1. Expected / team-derived commission breakdown (Package: 6%/2%/1%, Daily Task: 3%/2%/1%)
+      // 1. Expected / team-derived commission breakdown (Package: 10% Tier 1 only, Daily Task: removed)
       let teamPkgCommTotal = 0;
       let teamPkgCommToday = 0;
       let teamTaskCommTotal = 0;
@@ -7690,7 +7690,7 @@ function handlePackagePurchase(level, triggerBtn) {
         newBalance: freshUser.balance
       });
 
-      // Distribute 3-level Package Purchase Referral Commission: Level 1 (6%), Level 2 (2%), Level 3 (1%)
+      // Distribute Package Purchase Referral Commission — Tier 1 (direct inviter) 10% one-time only (Tiers 2 & 3 disabled)
       if (level !== 'LV0' && price > 0 && typeof distributeTeamCommission === 'function') {
         try {
           await distributeTeamCommission(freshUser.phone || freshUser.accountNumber, price, {
@@ -7758,10 +7758,10 @@ function confirmPackagePurchase() {
 window.confirmPackagePurchase = confirmPackagePurchase;
 
 // Referral Commission Rates:
-// - Package Purchase: Level 1 = 6%, Level 2 = 2%, Level 3 = 1%
+// - Package Purchase: Tier 1 (direct inviter) = 10% one-time ONLY. Tier 2 & Tier 3 are disabled (0).
 // - Daily Task Earnings: Level 1 = 3%, Level 2 = 2%, Level 3 = 1%
-const PACKAGE_COMMISSION_RATES = { 1: 0.06, 2: 0.02, 3: 0.01 };
-const DAILY_TASK_COMMISSION_RATES = { 1: 0.03, 2: 0.02, 3: 0.01 };
+const PACKAGE_COMMISSION_RATES = { 1: 0.10, 2: 0, 3: 0 };
+const DAILY_TASK_COMMISSION_RATES = { 1: 0, 2: 0, 3: 0 };
 
 // Update member's recharge_amount totals in team table (without crediting referral commission on raw deposit)
 async function updateTeamRechargeStats(memberPhone, rechargeAmount) {
@@ -7780,9 +7780,8 @@ async function updateTeamRechargeStats(memberPhone, rechargeAmount) {
   } catch (e) {}
 }
 
-// Distribute multi-level team commissions across Level 1, Level 2, and Level 3:
-// - kind = 'package': 6% (L1), 2% (L2), 1% (L3)
-// - kind = 'task':    3% (L1), 2% (L2), 1% (L3)
+// - kind = 'package': 10% (Tier 1 only)
+// - kind = 'task':    commission removed
 async function distributeTeamCommission(memberPhone, baseAmount, options) {
   const opts = (options && typeof options === 'object') ? options : {};
   const kind = opts.kind === 'task' ? 'task' : 'package';
@@ -11950,19 +11949,7 @@ function checkPendingReviews() {
         updateUserDetails(user);
         updateProfileMetrics();
 
-        // Distribute 3-level Daily Task Commission on paid package task earnings: Level 1 (3%), Level 2 (2%), Level 3 (1%)
-        if (paidReward > 0 && typeof distributeTeamCommission === 'function') {
-          const taskCurr = getUserCurrency(user);
-          savePromise.then(function() {
-            return distributeTeamCommission(curPhone, paidReward, {
-              kind: 'task',
-              taskCount: paidCompletedInBatch,
-              currency: taskCurr
-            });
-          }).catch(function(commErr) {
-            console.warn('[Commission] Task commission warning:', commErr);
-          });
-        }
+        // Daily Task Referral Commission: REMOVED — task earnings no longer pay any team commission.
       }
       if (completedInBatch > 0 && typeof showToastNotification === 'function') {
         const toastMsg = tLang(
@@ -12518,8 +12505,8 @@ function parseTeamCommissionTxsByTier(commTxs, viewerUser) {
 }
 
 function computeTierEstimatedCommission(memberList, tierNum, viewerCurr) {
-  const pkgRate = PACKAGE_COMMISSION_RATES[tierNum] || 0.01;
-  const taskRate = DAILY_TASK_COMMISSION_RATES[tierNum] || 0.01;
+  const pkgRate = PACKAGE_COMMISSION_RATES[tierNum] || 0;
+  const taskRate = DAILY_TASK_COMMISSION_RATES[tierNum] || 0;
   let estPkg = 0;
   let estTask = 0;
   let estToday = 0;
@@ -12689,8 +12676,8 @@ function updateActiveTierMetrics(cachedTeamData, commTxsArg) {
   });
 
   const activeData = reconciledByTier[tierNum] || { pkg: 0, task: 0, other: 0, total: 0, today: 0, records: [] };
-  const pkgRatePct = Math.round((PACKAGE_COMMISSION_RATES[tierNum] || 0.01) * 100);
-  const taskRatePct = Math.round((DAILY_TASK_COMMISSION_RATES[tierNum] || 0.01) * 100);
+  const pkgRatePct = Math.round((PACKAGE_COMMISSION_RATES[tierNum] || 0) * 100);
+  const taskRatePct = Math.round((DAILY_TASK_COMMISSION_RATES[tierNum] || 0) * 100);
 
   const count = targetList.length;
   const rechargeSum = targetList.reduce(function(sum, m) {

@@ -482,12 +482,6 @@ function getWithdrawalList() {
     .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 }
 
-function getCommissionList() {
-  return allTransactions
-    .filter(t => String(t.type || '').toLowerCase() === 'commission')
-    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-}
-
 // ============================================================================
 // RENDERING
 // ============================================================================
@@ -497,7 +491,6 @@ function renderEverything() {
   renderRechargesTable();
   renderWithdrawalsTable();
   renderUsersTable();
-  renderCommissionsTable();
 }
 
 function updateKpiMetrics() {
@@ -1905,38 +1898,6 @@ async function handleManualAdjustSubmit(e) {
 }
 
 // ============================================================================
-// COMMISSIONS / REBATES SECTION
-// ============================================================================
-function renderCommissionsTable() {
-  const tbody = document.getElementById('commissions-table-body');
-  if (!tbody) return;
-  const q = (document.getElementById('commission-search-input')?.value || '').trim().toLowerCase();
-
-  let list = getCommissionList();
-  if (q) {
-    list = list.filter(c =>
-      String(c.phone || '').toLowerCase().includes(q) ||
-      String(c.method || '').toLowerCase().includes(q)
-    );
-  }
-
-  if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-xs text-slate-400">No commission records found.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list.map(tx => `
-    <tr class="hover:bg-slate-50 transition">
-      <td class="py-3 px-4 font-mono text-xs text-slate-500">${escapeHtml(tx.date || '')} · ${escapeHtml(tx.time || '')}</td>
-      <td class="py-3 px-4 font-mono text-xs font-semibold text-slate-900">${escapeHtml(tx.phone || '-')}</td>
-      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(tx.method || 'Team Commission')}</td>
-      <td class="py-3 px-4 text-right font-mono font-semibold text-emerald-700 tabular-nums">${formatMoney(tx.amount)}</td>
-      <td class="py-3 px-4">${renderStatusBadge(classifyStatus(tx.status))}</td>
-    </tr>
-  `).join('');
-}
-
-// ============================================================================
 // SETTINGS & CSV EXPORTS
 // ============================================================================
 async function handleCredentialsSave(e) {
@@ -3057,7 +3018,6 @@ const SECTION_TITLES = {
   recharges: 'Recharge Control & Auto-Payments',
   withdrawals: 'Withdrawal Requests & Payouts',
   users: 'User Directory & Balance Control',
-  commissions: 'Team Rebates & Commissions',
   salary: 'Salary Page Control (বেতন পেজ)',
   platform: 'Platform Rules & Packages',
   settings: 'System & Connection Settings'
@@ -3491,7 +3451,6 @@ window.quickUnfreezeAllToAvailable = quickUnfreezeAllToAvailable;
 window.deleteEditedUser = deleteEditedUser;
 window.openManualAdjustModal = openManualAdjustModal;
 window.closeManualAdjustModal = closeManualAdjustModal;
-window.renderCommissionsTable = renderCommissionsTable;
 window.setSalaryEditorLang = setSalaryEditorLang;
 window.updateSalaryTierField = updateSalaryTierField;
 window.toggleSalaryTierEnabled = toggleSalaryTierEnabled;

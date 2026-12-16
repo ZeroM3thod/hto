@@ -118,11 +118,6 @@
             <span id="nav-total-users" class="font-mono text-xs text-slate-400 tabular-nums">0</span>
           </button>
 
-          <button type="button" data-nav="commissions" onclick="switchSection('commissions')"
-            class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition cursor-pointer">
-            <span>Team &amp; Rebates</span>
-          </button>
-
           <button type="button" data-nav="platform" onclick="switchSection('platform')"
             class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition cursor-pointer">
             <span>Platform &amp; Packages</span>
@@ -415,37 +410,6 @@
                   </tr>
                 </thead>
                 <tbody id="users-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- =================================================
-             SECTION: COMMISSIONS
-        ================================================== -->
-        <section id="section-commissions" class="hidden space-y-4">
-          <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">Team Rebates &amp; Commissions</h3>
-              <p class="text-xs text-slate-500">Referral commission ledger</p>
-            </div>
-            <input id="commission-search-input" type="text" oninput="renderCommissionsTable()" placeholder="Filter by phone..."
-              class="w-full sm:w-64 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-slate-400" />
-          </div>
-
-          <div class="bg-white rounded-xl shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    <th class="py-3 px-4">Date</th>
-                    <th class="py-3 px-4">Phone</th>
-                    <th class="py-3 px-4">Details</th>
-                    <th class="py-3 px-4 text-right">Amount</th>
-                    <th class="py-3 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody id="commissions-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
               </table>
             </div>
           </div>

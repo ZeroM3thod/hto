@@ -2811,10 +2811,13 @@ function showView(viewName, style) {
   };
 
   if (nextView === 'register') {
-    const pendingCode = sessionStorage.getItem('alo_pending_invite_code') || localStorage.getItem('alo_pending_invite_code');
+    const pendingCode = new URLSearchParams(window.location.search).get('invite') ||
+      new URLSearchParams(window.location.search).get('ref') ||
+      new URLSearchParams(window.location.search).get('code') ||
+      sessionStorage.getItem('alo_pending_invite_code') || localStorage.getItem('alo_pending_invite_code');
     const regInviteInput = document.getElementById('register-invite-code');
-    if (pendingCode && regInviteInput && !regInviteInput.value) {
-      regInviteInput.value = pendingCode;
+    if (pendingCode && regInviteInput) {
+      regInviteInput.value = pendingCode.trim();
     }
   }
 
@@ -2859,6 +2862,12 @@ function clearAuthFormValues() {
     const form = document.getElementById(id);
     if (form) form.querySelectorAll('input:not([type="hidden"]), textarea').forEach(function(input) { input.value = ''; });
   });
+  const inviteCode = new URLSearchParams(window.location.search).get('invite') ||
+    new URLSearchParams(window.location.search).get('ref') ||
+    new URLSearchParams(window.location.search).get('code') ||
+    sessionStorage.getItem('alo_pending_invite_code') || localStorage.getItem('alo_pending_invite_code');
+  const inviteInput = document.getElementById('register-invite-code');
+  if (inviteCode && inviteInput) inviteInput.value = inviteCode.trim();
   sessionStorage.removeItem('alo_email_otp_token');
 }
 
@@ -15390,6 +15399,8 @@ function initApp() {
 
   // Ensure visible Login & Register country trigger UI stays synced on startup
   populateAllCountrySelects();
+  selectLoginCountry('GB');
+  selectRegistrationCountry('GB');
 
   // Initialize USDT BEP20 Auto-Approve Deposit gateway listeners
   if (typeof initUsdtDeposit === 'function') {

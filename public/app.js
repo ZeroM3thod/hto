@@ -4931,7 +4931,8 @@ function selectLoginCountry(code) {
   }
   const emailInp = document.getElementById('login-email');
   if (emailInp) {
-    emailInp.maxLength = emailInp.type === 'email' ? -1 : country.phoneLen || 15;
+    if (emailInp.type === 'email') emailInp.removeAttribute('maxlength');
+    else emailInp.maxLength = country.phoneLen || 15;
   }
 
   const cModal = document.getElementById('country-picker-modal');
@@ -5140,7 +5141,8 @@ function setLoginMode(mode) {
     return fallback;
   };
   loginIdInput.type = emailMode ? 'email' : 'tel';
-  loginIdInput.maxLength = emailMode ? -1 : currentLoginCountry?.phoneLen || 15;
+  if (emailMode) loginIdInput.removeAttribute('maxlength');
+  else loginIdInput.maxLength = currentLoginCountry?.phoneLen || 15;
   loginIdInput.inputMode = emailMode ? 'email' : 'tel';
   loginIdInput.placeholder = emailMode ? authT('email_input_placeholder', 'Enter your email address') : authT('phone_placeholder', 'Enter your phone number');
   loginIdInput.setAttribute('data-i18n-placeholder', emailMode ? 'email_input_placeholder' : 'phone_placeholder');

@@ -21,9 +21,11 @@ const BANNER_COPY = {
   },
 };
 
-const REWARD_ROWS = [["6", "0.60"], ["10", "1.00"], ["30", "3.00"], ["50", "5.00"], ["100", "10.00"]];
 const BN_DIGITS = { "0": "০", "1": "১", "2": "২", "3": "৩", "4": "৪", "5": "৫", "6": "৬", "7": "৭", "8": "৮", "9": "৯" };
 const localizeNum = (s, lang) => lang === "bn" ? String(s).replace(/\d/g, d => BN_DIGITS[d]) : String(s);
+const getRewardRows = () => typeof window.getPackagePrices === "function"
+  ? Object.entries(window.getPackagePrices()).filter(([level, price]) => level !== "LV0" && price > 0).map(([level, price]) => [level, price.toFixed(2), (price * 0.1).toFixed(2)])
+  : [];
 
 function resolveBannerLang() {
   try {
@@ -100,7 +102,7 @@ const Gift = ({ size = 32, style }) => (
 const Wallet = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="3" fill="#ffd66b"/><path d="M4 6c-.8-1.9.3-3.4 1.6-3.9l12.9 3.9H4z" fill="#f7bd3a"/><circle cx="17.2" cy="12.5" r="1.7" fill="#0b256a"/></svg>;
 const GiftInline = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 46 46"><rect x="5" y="19" width="36" height="24" rx="4" fill="#19b88a"/><rect x="3" y="12" width="40" height="10" rx="3" fill="#f7bd3a"/><rect x="20" y="12" width="6" height="31" fill="#1264c9"/><path d="M23 12c-8-9-14 0-6 0zM23 12c8-9 14 0 6 0z" fill="#35c6e7"/></svg>;
 
-const RewardCard = ({ copy, lang }) => {
+const RewardCard = ({ copy, lang, rows }) => {
   const rtl = lang === "ar";
   return <div data-no-translate="true" dir={rtl ? "rtl" : "ltr"} style={{ marginTop: 12, padding: 12, borderRadius: 16, color: "#e9f2ff", border: "1px solid rgba(53,198,231,.28)", boxShadow: "0 8px 20px rgba(3,12,42,.34), inset 0 1px 0 rgba(255,255,255,.14)", background: "radial-gradient(88% 68% at 90% 0%, rgba(53,198,231,.24) 0%, transparent 62%), radial-gradient(75% 60% at 8% 100%, rgba(18,100,201,.32) 0%, transparent 65%), linear-gradient(165deg,#10358c 0%,#0b256a 55%,#071b50 100%)" }}>
     <div style={{ textAlign: "center", fontSize: 17, fontWeight: 800, letterSpacing: 6, color: "white", textShadow: "0 0 12px rgba(53,198,231,.5)" }}>✦　REWARD　✦</div>
@@ -110,7 +112,7 @@ const RewardCard = ({ copy, lang }) => {
       <div style={{ width: 1, height: 16, background: "rgba(53,198,231,.35)" }} />
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, fontSize: 11.5, fontWeight: 700, color: "#dbeafe" }}><GiftInline size={15} />{copy.colBonus}</div>
     </div>
-    {REWARD_ROWS.map(([amount, bonus]) => <div key={amount} style={{ position: "relative", height: 40, borderRadius: 999, overflow: "hidden", marginTop: 8, border: "1px solid rgba(53,198,231,.28)", display: "flex", alignItems: "center", direction: rtl ? "rtl" : "ltr", background: rtl ? "linear-gradient(90deg,#cfe0fa 0%,#eef5ff 50%,#0b256a 50%,#1040a8 100%)" : "linear-gradient(90deg,#1040a8 0%,#0b256a 50%,#cfe0fa 50%,#eef5ff 100%)" }}><span style={{ width: "52%", textAlign: "center", fontSize: 15.5, fontWeight: 800, color: "white" }}>${localizeNum(amount, lang)}</span><span style={{ width: "48%", textAlign: "center", fontSize: 15.5, fontWeight: 800, color: "#0b256a" }}>${localizeNum(bonus, lang)}</span></div>)}
+    {rows.map(([level, amount, bonus]) => <div key={level} style={{ position: "relative", height: 40, borderRadius: 999, overflow: "hidden", marginTop: 8, border: "1px solid rgba(53,198,231,.28)", display: "flex", alignItems: "center", direction: rtl ? "rtl" : "ltr", background: rtl ? "linear-gradient(90deg,#cfe0fa 0%,#eef5ff 50%,#0b256a 50%,#1040a8 100%)" : "linear-gradient(90deg,#1040a8 0%,#0b256a 50%,#cfe0fa 50%,#eef5ff 100%)" }}><span style={{ width: "52%", textAlign: "center", fontSize: 15.5, fontWeight: 800, color: "white" }}>${localizeNum(amount, lang)} <small>{level}</small></span><span style={{ width: "48%", textAlign: "center", fontSize: 15.5, fontWeight: 800, color: "#0b256a" }}>${localizeNum(bonus, lang)}</span></div>)}
   </div>;
 };
 
@@ -176,10 +178,13 @@ const Section = ({ title, dot, value }) => (
 
 export default function PromoBanner() {
   const [lang, setLang] = useState(resolveBannerLang);
+  const [rows, setRows] = useState(getRewardRows);
 
   useEffect(() => {
     const syncLang = () => setLang(resolveBannerLang());
+    const syncPrices = () => setRows(getRewardRows());
     syncLang();
+    syncPrices();
 
     const handleLangChanged = (e) => {
       const next = e && e.detail && e.detail.lang;
@@ -191,6 +196,7 @@ export default function PromoBanner() {
     };
 
     window.addEventListener("alo-language-changed", handleLangChanged);
+    window.addEventListener("alo-package-prices-changed", syncPrices);
     window.addEventListener("DOMContentLoaded", syncLang);
 
     const observer = new MutationObserver(() => syncLang());
@@ -200,6 +206,7 @@ export default function PromoBanner() {
 
     return () => {
       window.removeEventListener("alo-language-changed", handleLangChanged);
+      window.removeEventListener("alo-package-prices-changed", syncPrices);
       window.removeEventListener("DOMContentLoaded", syncLang);
       observer.disconnect();
     };
@@ -270,7 +277,7 @@ export default function PromoBanner() {
       />
 
     </div>
-    <RewardCard copy={copy} lang={lang} />
+    {rows.length > 0 && <RewardCard copy={copy} lang={lang} rows={rows} />}
     </>
   );
 }

@@ -6494,6 +6494,8 @@ function getPackageComingSoon(level) {
   const pkg = packageData[String(level || '').toUpperCase().trim()];
   return Boolean(pkg && pkg.comingSoon);
 }
+window.getPackagePriceUsd = getPackagePriceUsd;
+window.getPackagePrices = () => Object.fromEntries(Object.keys(packageData).map(level => [level, getPackagePriceUsd(level)]));
 window.getPackageComingSoon = getPackageComingSoon;
 
 function getPackageComingSoonLabels(lang) {
@@ -6626,6 +6628,7 @@ function applyRemotePackageConfigs(packagesObj, skipCacheWrite) {
     if (window.aloI18n && typeof window.aloI18n.translateDOM === 'function') {
       window.aloI18n.translateDOM(getActiveLang(), { silent: true });
     }
+    window.dispatchEvent(new Event('alo-package-prices-changed'));
   }
 }
 window.applyRemotePackageConfigs = applyRemotePackageConfigs;
@@ -7773,7 +7776,7 @@ function handlePackagePurchase(level, triggerBtn) {
       // Distribute Package Purchase Referral Commission — Tier 1 (direct inviter) 10% one-time only (Tiers 2 & 3 disabled)
       if (level !== 'LV0' && price > 0 && typeof distributeTeamCommission === 'function') {
         try {
-          await distributeTeamCommission(freshUser.phone || freshUser.accountNumber, price, {
+        await distributeTeamCommission(freshUser.phone || freshUser.accountNumber, price, {
             kind: 'package',
             packageLevel: level,
             currency: getUserCurrency(freshUser)
@@ -7864,11 +7867,14 @@ async function updateTeamRechargeStats(memberPhone, rechargeAmount) {
 // - kind = 'task':    commission removed
 async function distributeTeamCommission(memberPhone, baseAmount, options) {
   const opts = (options && typeof options === 'object') ? options : {};
-  const kind = opts.kind === 'task' ? 'task' : 'package';
+  if (opts.kind !== 'package') return;
+  const kind = 'package';
   const pkgLevel = opts.packageLevel ? String(opts.packageLevel).toUpperCase().trim() : '';
   const normPhone = normalizeBdPhone(memberPhone);
   const amt = Number(baseAmount) || 0;
-  if (amt <= 0 || !normPhone) return;
+  const purchaseCurrency = opts.currency || 'USD';
+  const expectedPrice = purchaseCurrency === 'USD' ? getPackagePriceUsd(pkgLevel) : Number(packageData[pkgLevel] && packageData[pkgLevel].price);
+  if (!packageData[pkgLevel] || pkgLevel === 'LV0' || amt <= 0 || !normPhone || !Number.isFinite(expectedPrice) || Math.abs(amt - expectedPrice) > 0.01) return;
 
   const rateTable = kind === 'task' ? DAILY_TASK_COMMISSION_RATES : PACKAGE_COMMISSION_RATES;
 
@@ -8006,7 +8012,7 @@ async function distributeTeamCommission(memberPhone, baseAmount, options) {
 
   const activeSelfProfile = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   const activeSelfMatch = activeSelfProfile && normalizeBdPhone(activeSelfProfile.phone || activeSelfProfile.accountNumber) === normPhone;
-  const memberCurr = opts.currency ||
+  const memberCurr = purchaseCurrency ||
     (memberProfile ? getUserCurrency(memberProfile) : (activeSelfMatch ? getUserCurrency(activeSelfProfile) : 'USD'));
 
   // Deduplicate by resolved superior phone & lowest tier (so multi-row team entries for same upline never double-credit)

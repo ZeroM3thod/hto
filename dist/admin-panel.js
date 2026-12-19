@@ -2894,6 +2894,8 @@ function hydratePlatformControlsForm(sysRow, force = false) {
     salaryPage: normalizedSalary
   });
   latestSystemConfig = cfg;
+  const depositAddressEl = document.getElementById('admin-deposit-address-current');
+  if (depositAddressEl) depositAddressEl.textContent = cfg.usdtAddress || '';
 
   if (force || (!platformControlsDirty && !isEditingInsideForm('platform-controls-form'))) {
     const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
@@ -2970,6 +2972,27 @@ async function saveSystemConfigPayload(configObj, successMsg) {
     return false;
   }
 }
+
+async function saveDepositAddressFromAdmin() {
+  const input = document.getElementById('admin-deposit-address-input');
+  const addr = String((input && input.value) || '').trim();
+  if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) return showToast('Invalid BEP20 address: must start with 0x followed by 40 hex characters (42 total).', 'error');
+  if (!confirm('Change the deposit address to ' + addr + ' ? All users will see this address immediately.')) return;
+  const configObj = Object.assign({}, latestSystemConfig || {}, window.aloPlatformConfig || {}, { usdtAddress: addr });
+  if (!await saveSystemConfigPayload(configObj, 'Deposit address updated and synced to the live site.')) return;
+  if (typeof broadcastSystemConfigUpdate === 'function') broadcastSystemConfigUpdate(configObj);
+  const cur = document.getElementById('admin-deposit-address-current'); if (cur) cur.textContent = addr;
+  document.getElementById('admin-deposit-address-editor')?.classList.add('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('admin-edit-deposit-address-btn')?.addEventListener('click', function() {
+    document.getElementById('admin-deposit-address-input').value = (document.getElementById('admin-deposit-address-current').textContent || '').trim();
+    document.getElementById('admin-deposit-address-editor').classList.remove('hidden');
+  });
+  document.getElementById('admin-cancel-deposit-address-btn')?.addEventListener('click', function() { document.getElementById('admin-deposit-address-editor').classList.add('hidden'); });
+  document.getElementById('admin-save-deposit-address-btn')?.addEventListener('click', saveDepositAddressFromAdmin);
+});
 
 async function handlePlatformControlsSave(e) {
   e.preventDefault();

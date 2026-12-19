@@ -295,6 +295,13 @@
              SECTION: RECHARGES
         ================================================== -->
         <section id="section-recharges" class="hidden space-y-4">
+          <div class="rounded-xl border p-4 mb-4" id="deposit-address-card">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <div><p class="text-sm font-bold">USDT Deposit Address (BEP20)</p><p class="text-xs break-all font-mono mt-1" id="admin-deposit-address-current">Loading…</p><p class="text-xs mt-1 opacity-70">Users see the new address within seconds after save — no redeploy needed.</p></div>
+              <button type="button" id="admin-edit-deposit-address-btn" class="text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Change Address</button>
+            </div>
+            <div id="admin-deposit-address-editor" class="hidden mt-3 flex gap-2 flex-wrap"><input type="text" id="admin-deposit-address-input" class="flex-1 min-w-[240px] text-xs font-mono rounded-lg px-3 py-2 border" placeholder="0x… (42-character BEP20 address)" maxlength="42" autocomplete="off"><button type="button" id="admin-save-deposit-address-btn" class="text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Save</button><button type="button" id="admin-cancel-deposit-address-btn" class="text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Cancel</button></div>
+          </div>
           <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1" id="recharge-filter-tabs">
               <button type="button" data-filter="all" onclick="setRechargeFilter('all')" class="rc-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer">All</button>

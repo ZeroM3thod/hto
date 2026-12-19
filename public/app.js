@@ -721,7 +721,10 @@ function applyPlatformConfigData(rawOpt) {
   if (parsed.telegramUrl) window.aloPlatformConfig.telegramUrl = String(parsed.telegramUrl).trim();
   if (typeof parsed.tawkToUrl === 'string' && parsed.tawkToUrl.trim()) window.aloPlatformConfig.tawkToUrl = parsed.tawkToUrl.trim();
   if (parsed.managerId) window.aloPlatformConfig.managerId = String(parsed.managerId).trim();
-  if (parsed.usdtAddress) window.aloPlatformConfig.usdtAddress = String(parsed.usdtAddress).trim();
+  if (parsed.usdtAddress) {
+    window.aloPlatformConfig.usdtAddress = String(parsed.usdtAddress).trim();
+    if (typeof renderDepositAddress === 'function') renderDepositAddress();
+  }
 
   if (Number(parsed.minWithdrawUsd) > 0) {
     const wUsd = Number(Number(parsed.minWithdrawUsd).toFixed(2));
@@ -8758,12 +8761,6 @@ async function renderAccountChangeHistory(options = {}) {
     saveLocalDepositOrders(userPhone, normalized.items);
     renderAccountChangeHistoryRows(container, emptyState, normalized.items);
 
-    const hasPendingUsdt = normalized.items.some(function(it) {
-      return it.state === 'pending' && String(it.method || '').toLowerCase().includes('usdt');
-    });
-    if (options && options.checkBackend && hasPendingUsdt && typeof checkUserUsdtDepositBalance === 'function') {
-      checkUserUsdtDepositBalance({ showToast: false });
-    }
   } catch (e) {
     console.warn('renderAccountChangeHistory sync error:', e);
   } finally {
@@ -15090,11 +15087,6 @@ async function hydrateSessionFromSupabase(force) {
       if (typeof renderSavingsPlanPanel === 'function') renderSavingsPlanPanel();
       if (typeof renderMissionRecords === 'function') renderMissionRecords(activeMissionFilter);
       if (typeof initSupabaseLiveSync === 'function') initSupabaseLiveSync(updated);
-      if (typeof checkUserUsdtDepositBalance === 'function') {
-        setTimeout(function() {
-          checkUserUsdtDepositBalance({ showToast: false, silent: true });
-        }, 1200);
-      }
     } catch (e) {
       console.warn('Supabase session hydration notice:', e);
     } finally {
@@ -16078,9 +16070,13 @@ function handleSavingsSubmission() {
 window.handleSavingsSubmission = handleSavingsSubmission;
 
 // ==========================================
-// USDT BEP20 DEPOSIT GATEWAY & AUTO-APPROVE
+// USDT BEP20 MANUAL DEPOSIT GATEWAY
 // ==========================================
 const COMPANY_USDT_BEP20_ADDRESS = '0x74826F93F58Ae127FB6a77bFEFC5841B61bBDb16';
+function getDepositAddress() {
+  return (window.aloPlatformConfig && window.aloPlatformConfig.usdtAddress) || COMPANY_USDT_BEP20_ADDRESS;
+}
+window.getDepositAddress = getDepositAddress;
 
 /**
  * Helper to ensure a valid Supabase Auth session token exists
@@ -16312,6 +16308,15 @@ window.selectUsdtMode = selectUsdtMode;
 let currentUserBep20Address = COMPANY_USDT_BEP20_ADDRESS;
 let isFetchingUserCryptoAddress = false;
 
+function renderDepositAddress() {
+  const addr = getDepositAddress();
+  currentUserBep20Address = addr;
+  const addressEl = document.getElementById('company-bep20-address-text');
+  const qrImg = document.getElementById('usdt-deposit-qrcode-img');
+  if (addressEl) addressEl.textContent = addr;
+  if (qrImg) qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(addr);
+}
+
 function getCryptoUserId(user) {
   if (!user) user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
   if (!user) return 1;
@@ -16335,385 +16340,10 @@ function getCryptoUserId(user) {
 }
 
 async function loadUserCryptoDepositAddress(forceRefresh = false) {
-  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-  const userId = getCryptoUserId(user);
-  const cacheKey = `alo_bep20_user_addr_${userId}`;
-
-  const addressEl = document.getElementById('company-bep20-address-text');
-  const qrImg = document.getElementById('usdt-deposit-qrcode-img');
-  const qrSpinner = document.getElementById('usdt-qr-loading-spinner');
-  const statusBadge = document.getElementById('usdt-address-status-badge');
-
-  const l = getActiveLang(user);
-  const badgeLiveTxt = tLang(l, `ইউজার ID: #${userId} · লাইভ`, `User ID: #${userId} · Live`, `معرّف المستخدم: #${userId} · مباشر`);
-
-  // Check cache first for instant zero-latency display (ignore fallback company address)
-  const cached = localStorage.getItem(cacheKey);
-  const isFallback = (cached === COMPANY_USDT_BEP20_ADDRESS);
-  if (cached && !isFallback && !forceRefresh) {
-    currentUserBep20Address = cached;
-    if (addressEl) addressEl.textContent = cached;
-    if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(cached)}`;
-    if (statusBadge) statusBadge.textContent = badgeLiveTxt;
-  }
-
-  if (isFetchingUserCryptoAddress) return currentUserBep20Address;
-  isFetchingUserCryptoAddress = true;
-  if (qrSpinner && (!cached || isFallback)) qrSpinner.classList.remove('hidden');
-
-  try {
-    const isOnImcagro = (window.location.hostname === 'imcagro.top' || window.location.hostname.endsWith('.imcagro.top'));
-    const ep = isOnImcagro ? `/crypto/${userId}` : `/api/crypto?action=address&userId=${userId}`;
-    const res = await fetch(ep);
-    let loadedLive = false;
-
-    if (res && res.ok) {
-      const data = await res.json().catch(() => null);
-      if (data && data.success && data.bep20_address) {
-        currentUserBep20Address = data.bep20_address;
-        localStorage.setItem(cacheKey, currentUserBep20Address);
-        if (addressEl) addressEl.textContent = currentUserBep20Address;
-        if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(currentUserBep20Address)}`;
-        if (statusBadge) statusBadge.textContent = badgeLiveTxt;
-        loadedLive = true;
-      }
-    }
-
-    if (!loadedLive && (!cached || isFallback)) {
-      const cfgAddr = (window.aloPlatformConfig && window.aloPlatformConfig.usdtAddress) || COMPANY_USDT_BEP20_ADDRESS;
-      currentUserBep20Address = cfgAddr;
-      if (addressEl) addressEl.textContent = cfgAddr;
-      if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(cfgAddr)}`;
-    }
-  } catch (err) {
-    console.warn('[Crypto] Address load fallback:', err);
-    if (!cached || isFallback) {
-      const cfgAddr = (window.aloPlatformConfig && window.aloPlatformConfig.usdtAddress) || COMPANY_USDT_BEP20_ADDRESS;
-      currentUserBep20Address = cfgAddr;
-      if (addressEl) addressEl.textContent = cfgAddr;
-      if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(cfgAddr)}`;
-    }
-  } finally {
-    isFetchingUserCryptoAddress = false;
-    if (qrSpinner) qrSpinner.classList.add('hidden');
-  }
-
+  renderDepositAddress();
   return currentUserBep20Address;
 }
 window.loadUserCryptoDepositAddress = loadUserCryptoDepositAddress;
-
-let _isCheckingUsdtBalance = false;
-let _lastUsdtSilentCheckAt = 0;
-async function checkUserUsdtDepositBalance(options = { showToast: true }) {
-  const isSilentBg = Boolean(options && options.silent);
-  if (_isCheckingUsdtBalance) return;
-  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-  if (!user || (!user.phone && !user.accountNumber)) return;
-  if (isSilentBg && _lastUsdtSilentCheckAt > 0 && (Date.now() - _lastUsdtSilentCheckAt) < 30000) {
-    return;
-  }
-  if (isSilentBg) _lastUsdtSilentCheckAt = Date.now();
-  _isCheckingUsdtBalance = true;
-  const userId = getCryptoUserId(user);
-
-  const balanceText = document.getElementById('usdt-live-balance-text');
-  const spinner = document.getElementById('usdt-balance-refresh-spinner');
-  const refreshText = document.getElementById('usdt-balance-refresh-text');
-  const btn = document.getElementById('usdt-refresh-balance-btn');
-
-  if (!isSilentBg) {
-    if (spinner) spinner.classList.remove('hidden');
-    if (refreshText) refreshText.textContent = 'Checking...';
-    if (btn) btn.disabled = true;
-  }
-
-  try {
-    const cachedAddr = localStorage.getItem(`alo_usdt_bep20_${userId}`) || '';
-    const candidateAddr = (currentUserBep20Address && currentUserBep20Address !== COMPANY_USDT_BEP20_ADDRESS)
-      ? currentUserBep20Address
-      : ((cachedAddr && cachedAddr !== COMPANY_USDT_BEP20_ADDRESS) ? cachedAddr : '');
-    const addrQuery = /^0x[a-fA-F0-9]{40}$/.test(candidateAddr) ? `&address=${encodeURIComponent(candidateAddr)}` : '';
-    const isOnImcagro = (window.location.hostname === 'imcagro.top' || window.location.hostname.endsWith('.imcagro.top'));
-    const ep = isOnImcagro ? `/crypto/check/${userId}` : `/api/crypto?action=check&userId=${userId}${addrQuery}`;
-    const res = await fetch(ep);
-
-    if (res && res.ok) {
-      const data = await res.json().catch(() => null);
-      if (data && data.success) {
-        const rawBalance = parseFloat(data.usdt_balance || 0);
-        if (balanceText) {
-          balanceText.textContent = `${rawBalance.toFixed(2)} USDT`;
-        }
-
-        // Re-fetch authoritative user state from Supabase to prevent stale overwrite or double-crediting
-        const userPhoneNorm = user ? normalizeBdPhone(user.phone || user.accountNumber) : '';
-        const freshCloudUser = (userPhoneNorm && typeof dbGetUser === 'function')
-          ? await dbGetUser(userPhoneNorm).catch(function() { return null; })
-          : null;
-        const activeTargetUser = freshCloudUser ? Object.assign({}, user, freshCloudUser) : user;
-
-        // Track credited on-chain balance in Supabase & local cache to prevent double crediting across devices
-        const creditedKey = `alo_usdt_credited_${userId}`;
-        const localCredited = parseFloat(localStorage.getItem(creditedKey) || '0') || 0;
-        const cloudCredited = Number(activeTargetUser && activeTargetUser.claimedUsdtOnchain) || 0;
-        let lastCredited = Math.max(localCredited, cloudCredited);
-
-        // If admin swept previously credited USDT out of this HD wallet (confirmed 0 by BOTH cPanel + BSC RPC),
-        // safely reset claimedUsdtOnchain to 0 so the user's subsequent USDT deposits auto-credit cleanly.
-        if (rawBalance === 0 && lastCredited > 0 && data.verified_zero_onchain === true && activeTargetUser) {
-          activeTargetUser.claimedUsdtOnchain = 0;
-          lastCredited = 0;
-          localStorage.setItem(creditedKey, '0');
-          localStorage.setItem('aloSignedInUser', JSON.stringify(activeTargetUser));
-          if (typeof dbSaveUser === 'function') {
-            await dbSaveUser(activeTargetUser, { allowClaimedUsdtReset: true });
-          }
-        }
-
-        if (rawBalance > lastCredited) {
-          const newUsdt = rawBalance - lastCredited;
-          const minUsdtDep = Math.max(0.01, getPlatformMinRechargeUsd());
-          if (newUsdt >= minUsdtDep) {
-            const creditAmt = Number(newUsdt.toFixed(2));
-
-            if (activeTargetUser) {
-              activeTargetUser.balance = Number(((Number(activeTargetUser.balance) || 0) + creditAmt).toFixed(2));
-              activeTargetUser.rechargeAmount = Number(((Number(activeTargetUser.rechargeAmount) || 0) + creditAmt).toFixed(2));
-              activeTargetUser.claimedUsdtOnchain = rawBalance;
-              localStorage.setItem('my_pass_available_bal', activeTargetUser.balance.toFixed(2));
-              localStorage.setItem('aloSignedInUser', JSON.stringify(activeTargetUser));
-              let dbCreditSaved = false;
-              if (typeof dbSaveUser === 'function') {
-                dbCreditSaved = await dbSaveUser(activeTargetUser);
-              }
-              if (typeof updateUserDetails === 'function') updateUserDetails(activeTargetUser);
-              if (typeof updateProfileMetrics === 'function') updateProfileMetrics();
-              if (typeof updateRecordsPanelPackages === 'function') updateRecordsPanelPackages();
-              if (typeof updateVipHallRooms === 'function') updateVipHallRooms();
-
-              const userPhone = activeTargetUser.phone || activeTargetUser.accountNumber;
-              const now = new Date();
-              const onchainOrderId = `onchain_${Date.now()}`;
-              let updatedPendingUsdt = false;
-
-              if (window.aloSupabase && userPhone) {
-                try {
-                  const normPhone = normalizeBdPhone(userPhone);
-                  const { data: pendingUsdtRows } = await window.aloSupabase
-                    .from('transactions')
-                    .select('id, method, created_at, status')
-                    .eq('phone', normPhone)
-                    .eq('type', 'deposit')
-                    .ilike('method', '%USDT%')
-                    .order('created_at', { ascending: false })
-                    .limit(5);
-                  const pendingRow = (Array.isArray(pendingUsdtRows) ? pendingUsdtRows : []).find(function(r) {
-                    const stL = String(r.status || '').toLowerCase();
-                    const isPen = !stL.includes('অনুমোদিত') && !stL.includes('অসফল') && !stL.includes('fail') && !stL.includes('approv') && !stL.includes('বাতিল');
-                    const ageMs = Date.now() - Date.parse(r.created_at || '');
-                    return isPen && (isNaN(ageMs) || ageMs < 10 * 60 * 1000);
-                  });
-                  if (pendingRow) {
-                    await window.aloSupabase
-                      .from('transactions')
-                      .update({
-                        amount: creditAmt,
-                        actual: creditAmt,
-                        ratio: '100%',
-                        status: 'অনুমোদিত'
-                      })
-                      .eq('id', pendingRow.id);
-                    updatedPendingUsdt = true;
-                    if (typeof upsertLocalDepositOrder === 'function') {
-                      upsertLocalDepositOrder(normPhone, {
-                        id: pendingRow.id,
-                        orderId: extractOrderIdFromTx(pendingRow),
-                        type: 'deposit',
-                        amount: creditAmt,
-                        actual: creditAmt,
-                        ratio: '100%',
-                        status: 'অনুমোদিত',
-                        method: pendingRow.method || 'USDT (BEP20)',
-                        createdAt: pendingRow.created_at || now.toISOString()
-                      });
-                    }
-                  }
-                } catch (upUsdtErr) {}
-              }
-
-              if (!updatedPendingUsdt && typeof dbRecordTransaction === 'function') {
-                if (typeof upsertLocalDepositOrder === 'function') {
-                  upsertLocalDepositOrder(userPhone, {
-                    orderId: onchainOrderId,
-                    type: 'deposit',
-                    amount: creditAmt,
-                    actual: creditAmt,
-                    ratio: '100%',
-                    status: 'অনুমোদিত',
-                    method: 'USDT (BEP20)',
-                    date: now.toISOString().split('T')[0],
-                    time: now.toTimeString().split(' ')[0],
-                    createdAt: now.toISOString()
-                  });
-                }
-                await dbRecordTransaction({
-                  phone: userPhone,
-                  type: 'deposit',
-                  amount: creditAmt,
-                  actual: creditAmt,
-                  ratio: '100%',
-                  status: 'অনুমোদিত',
-                  method: 'USDT (BEP20)',
-                  order_id: onchainOrderId,
-                  date: now.toISOString().split('T')[0],
-                  time: now.toTimeString().split(' ')[0],
-                  newBalance: activeTargetUser.balance
-                });
-              }
-
-              if (typeof saveLocalUsdtDepositRecord === 'function') {
-                saveLocalUsdtDepositRecord({
-                  txHash: onchainOrderId,
-                  senderAddress: currentUserBep20Address || '',
-                  usdtAmount: newUsdt,
-                  bdtAmount: creditAmt
-                });
-              }
-              if (typeof renderRecentUsdtDeposits === 'function') {
-                renderRecentUsdtDeposits();
-              }
-              if (typeof renderAccountChangeHistory === 'function') {
-                renderAccountChangeHistory();
-              }
-
-              // Automatically sweep deposited USDT to master Trust Wallet ONLY AFTER user balance is safely saved in Supabase
-              if (dbCreditSaved && typeof triggerAutoSweepUsdtToMaster === 'function') {
-                triggerAutoSweepUsdtToMaster(userId, activeTargetUser, creditedKey);
-              }
-            }
-
-            localStorage.setItem(creditedKey, String(rawBalance));
-
-            if (typeof showToastNotification === 'function') {
-              const l = getActiveLang(user);
-              showToastNotification(
-                tLang(
-                  l,
-                  `🎉 অভিনন্দন! ${newUsdt.toFixed(2)} USDT ($${creditAmt.toFixed(2)} USD) ব্যালেন্সে যোগ হয়েছে!`,
-                  `🎉 Congratulations! ${newUsdt.toFixed(2)} USDT ($${creditAmt.toFixed(2)} USD) added to your balance!`,
-                  `🎉 تهانينا! تمت إضافة ${newUsdt.toFixed(2)} USDT ($${creditAmt.toFixed(2)} USD) إلى رصيدك!`
-                )
-              );
-            }
-          } else if (options && options.showToast && typeof showToastNotification === 'function') {
-            const l = getActiveLang(user);
-            showToastNotification(tLang(
-              l,
-              `সর্বনিম্ন ক্রিপ্টো ডিপোজিট ${minUsdtDep.toFixed(2)} USDT ($${minUsdtDep.toFixed(2)})। বর্তমান অক্রেডিটেড পরিমাণ: ${newUsdt.toFixed(2)} USDT`,
-              `Minimum crypto deposit is ${minUsdtDep.toFixed(2)} USDT ($${minUsdtDep.toFixed(2)}). Pending uncredited amount: ${newUsdt.toFixed(2)} USDT`,
-              `الحد الأدنى للإيداع بالعملات الرقمية هو ${minUsdtDep.toFixed(2)} USDT ($${minUsdtDep.toFixed(2)}). المبلغ المعلق حالياً: ${newUsdt.toFixed(2)} USDT`
-            ));
-          }
-        } else {
-          // If funds were already credited to user earlier but still sitting on child address unswept, retry sweep silently
-          if (rawBalance >= 1 && lastCredited >= rawBalance && activeTargetUser && typeof triggerAutoSweepUsdtToMaster === 'function') {
-            triggerAutoSweepUsdtToMaster(userId, activeTargetUser, creditedKey);
-          }
-          if (options && options.showToast && typeof showToastNotification === 'function') {
-            const l = getActiveLang(user);
-            showToastNotification(tLang(
-              l,
-              `অন-চেন ব্যালেন্স: ${rawBalance.toFixed(2)} USDT (কোনো নতুন ডিপোজিট পাওয়া যায়নি)`,
-              `On-chain balance: ${rawBalance.toFixed(2)} USDT (No new deposit found)`,
-              `الرصيد على الشبكة: ${rawBalance.toFixed(2)} USDT (لم يتم العثور على إيداع جديد)`
-            ));
-          }
-        }
-      } else if (options && options.showToast && typeof showToastNotification === 'function') {
-        const l = getActiveLang(user);
-        showToastNotification(tLang(
-          l,
-          'ক্রিপ্টো সার্ভার সাময়িকভাবে ব্যস্ত আছে, কিছুক্ষণ পর আবার চেষ্টা করুন।',
-          'Crypto server is temporarily unavailable. Please try again shortly.',
-          'خادم العملات الرقمية غير متاح مؤقتاً، يرجى المحاولة مرة أخرى قريباً.'
-        ));
-      }
-    }
-  } catch (err) {
-    console.warn('[Crypto] Balance check error:', err);
-    if (options && options.showToast && typeof showToastNotification === 'function') {
-      const l = getActiveLang(user);
-      showToastNotification(tLang(l, 'ব্যালেন্স চেক সম্পন্ন হতে পারেনি, আবার চেষ্টা করুন', 'Unable to check balance, please try again.', 'تعذر التحقق من الرصيد، يرجى المحاولة مرة أخرى.'));
-    }
-  } finally {
-    _isCheckingUsdtBalance = false;
-    if (!isSilentBg) {
-      const lFin = getActiveLang(user);
-      if (spinner) spinner.classList.add('hidden');
-      if (refreshText) refreshText.textContent = tLang(lFin, 'ব্যালেন্স চেক ↺', 'Check Balance ↺', 'فحص الرصيد ↺');
-      if (btn) btn.disabled = false;
-    }
-  }
-}
-window.checkUserUsdtDepositBalance = checkUserUsdtDepositBalance;
-
-const _usdtSweepCooldownByUser = {};
-const _usdtSweepInFlight = {};
-async function triggerAutoSweepUsdtToMaster(userId, activeTargetUser, creditedKey) {
-  const cleanId = parseInt(String(userId || '').replace(/\D/g, ''), 10);
-  if (!Number.isInteger(cleanId) || cleanId < 1) return;
-  if (_usdtSweepInFlight[cleanId]) return;
-  const lastTry = _usdtSweepCooldownByUser[cleanId] || 0;
-  if (lastTry > 0 && (Date.now() - lastTry) < 90000) return;
-
-  _usdtSweepInFlight[cleanId] = true;
-  _usdtSweepCooldownByUser[cleanId] = Date.now();
-  try {
-    const resp = await fetch(`/api/crypto?action=sweep&userId=${cleanId}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest'
-      },
-      body: JSON.stringify({ userId: cleanId })
-    });
-    if (!resp.ok) return;
-    const sweepData = await resp.json().catch(function() { return null; });
-    if (sweepData && sweepData.success) {
-      if (activeTargetUser) {
-        activeTargetUser.claimedUsdtOnchain = 0;
-        if (creditedKey) localStorage.setItem(creditedKey, '0');
-        localStorage.setItem('aloSignedInUser', JSON.stringify(activeTargetUser));
-        if (typeof dbSaveUser === 'function') {
-          await dbSaveUser(activeTargetUser, { allowClaimedUsdtReset: true });
-        }
-      }
-      const balanceText = document.getElementById('usdt-live-balance-text');
-      if (balanceText) balanceText.textContent = '0.00 USDT';
-    }
-  } catch (sweepErr) {
-    console.warn('[Crypto Auto-Sweep] Deferred:', sweepErr && sweepErr.message ? sweepErr.message : sweepErr);
-  } finally {
-    delete _usdtSweepInFlight[cleanId];
-  }
-}
-window.triggerAutoSweepUsdtToMaster = triggerAutoSweepUsdtToMaster;
-
-let usdtBalancePollInterval = null;
-
-function startUsdtBalancePolling() {
-  if (usdtBalancePollInterval) clearInterval(usdtBalancePollInterval);
-  usdtBalancePollInterval = setInterval(function() {
-    const card = document.getElementById('usdt-deposit-details-card');
-    const panel = document.getElementById('usdt-deposit-panel');
-    if (!panel || panel.hidden || !card || card.classList.contains('hidden')) {
-      clearInterval(usdtBalancePollInterval);
-      usdtBalancePollInterval = null;
-      return;
-    }
-    checkUserUsdtDepositBalance({ showToast: false });
-  }, 10000);
-}
 
 function ensurePendingUsdtDepositOrder() {
   const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
@@ -16785,8 +16415,6 @@ function toggleUsdtDepositDrawer() {
   }
   ensurePendingUsdtDepositOrder();
   loadUserCryptoDepositAddress();
-  checkUserUsdtDepositBalance({ showToast: false });
-  startUsdtBalancePolling();
 }
 window.toggleUsdtDepositDrawer = toggleUsdtDepositDrawer;
 
@@ -16797,10 +16425,6 @@ function showUsdtSelectionView() {
   if (preView) {
     preView.classList.remove('hidden');
     preView.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-  if (usdtBalancePollInterval) {
-    clearInterval(usdtBalancePollInterval);
-    usdtBalancePollInterval = null;
   }
 }
 window.showUsdtSelectionView = showUsdtSelectionView;
@@ -16847,7 +16471,7 @@ function initUsdtDeposit() {
   if (copyBtn) {
     copyBtn.onclick = function(e) {
       e.preventDefault();
-      const targetAddress = currentUserBep20Address || COMPANY_USDT_BEP20_ADDRESS;
+      const targetAddress = getDepositAddress();
       copyTextHelper(targetAddress, function() {
         if (copyBtnText) copyBtnText.textContent = '✓ Copied!';
         if (typeof showToastNotification === 'function') {

@@ -16095,6 +16095,17 @@ function handleGlobalRefreshClick() {
 }
 window.getDepositAddress = getDepositAddress;
 
+let _backgroundRefreshTimer = null;
+document.addEventListener('click', function(event) {
+  if (!event.target.closest('button')) return;
+  clearTimeout(_backgroundRefreshTimer);
+  _backgroundRefreshTimer = setTimeout(function() {
+    if (!getCurrentUser() || !window.aloSupabase) return;
+    hydrateSessionFromSupabase(true);
+    loadPlatformConfigFromSupabase(true);
+  }, 1200);
+});
+
 /**
  * Helper to ensure a valid Supabase Auth session token exists
  */

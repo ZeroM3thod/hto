@@ -4818,7 +4818,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
                     <span>Deposit Address (BEP20):</span>
                     <span id="usdt-address-status-badge" class="text-emerald-400 font-semibold">Live Address</span>
                   </div>
-                  <div id="company-bep20-address-text" class="font-mono text-xs text-[#38bdf8] font-bold break-all select-all leading-relaxed">0x74826F93F58Ae127FB6a77bFEFC5841B61bBDb16</div>
+                  <div id="company-bep20-address-text" class="font-mono text-xs text-[#38bdf8] font-bold break-all select-all leading-relaxed"></div>
                 </div>
 
                 <button type="button" id="copy-company-usdt-address-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white text-sm font-bold shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
@@ -5636,6 +5636,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
             <span class="text-[11px] font-semibold leading-none tracking-tight">আমার</span>
           </button>
         </nav>
+        <button type="button" id="global-refresh-btn" class="fixed bottom-[72px] right-3 z-[9998] flex h-11 w-11 items-center justify-center rounded-full bg-[#1877f2] text-white shadow-lg cursor-pointer" aria-label="Refresh" onclick="handleGlobalRefreshClick()">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>
+        </button>
       </div>
     </section>
 

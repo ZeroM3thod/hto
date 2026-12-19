@@ -15231,6 +15231,7 @@ window.updateHomeMemberUpdates = updateHomeMemberUpdates;
 
 // Initial session check
 function initApp() {
+  try { sessionStorage.removeItem('alo_refreshing'); } catch (e) {}
   initPWBannerCarousel();
   loadPlatformConfigFromSupabase(true);
   ensurePlatformConfigLiveChannel();
@@ -16075,6 +16076,16 @@ window.handleSavingsSubmission = handleSavingsSubmission;
 const COMPANY_USDT_BEP20_ADDRESS = '0x74826F93F58Ae127FB6a77bFEFC5841B61bBDb16';
 function getDepositAddress() {
   return (window.aloPlatformConfig && window.aloPlatformConfig.usdtAddress) || COMPANY_USDT_BEP20_ADDRESS;
+}
+
+function handleGlobalRefreshClick() {
+  const button = document.getElementById('global-refresh-btn');
+  if (button) {
+    button.disabled = true;
+    button.querySelector('svg')?.classList.add('animate-spin');
+  }
+  try { sessionStorage.setItem('alo_refreshing', '1'); } catch (e) {}
+  setTimeout(function() { location.reload(); }, 120);
 }
 window.getDepositAddress = getDepositAddress;
 

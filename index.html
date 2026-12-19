@@ -1666,6 +1666,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
                         </svg>
                       </button>
 
+                      <button type="button" id="profile-sub-history-btn" class="w-full flex items-center justify-between min-h-[44px] py-2 px-2 -mx-2 rounded-xl hover:bg-white/[0.04] text-left cursor-pointer bg-transparent border-0 shadow-none" data-panel="sub-history">
+                        <span class="text-[15px] font-medium text-[#eef2fb]">Deposit &amp; Withdrawal History</span>
+                        <span aria-hidden="true" class="text-[#5c6e94]">›</span>
+                      </button>
+
                       <!-- ৩. প্রফিট হিস্ট্রি -->
                       <button type="button" id="profile-profit-history-btn" class="w-full flex items-center justify-between min-h-[44px] py-2 px-2 -mx-2 rounded-xl hover:bg-white/[0.04] active:opacity-75 transition-colors text-left cursor-pointer bg-transparent border-0 shadow-none" data-panel="profit-history">
                         <div class="flex items-center gap-3.5 min-w-0">
@@ -4826,6 +4831,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
                   <span id="copy-btn-text">Copy Address</span>
                 </button>
 
+                <div class="space-y-2 text-left">
+                  <label for="manual-deposit-amount" class="block text-xs font-bold text-slate-300">Amount sent (USDT)</label>
+                  <input id="manual-deposit-amount" type="number" min="1" step="0.01" inputmode="decimal" class="w-full rounded-lg border border-[#1b3e85] bg-[#03091e] px-3 py-2 text-sm text-white" placeholder="Minimum 1 USDT">
+                  <label for="manual-deposit-txid" class="block text-xs font-bold text-slate-300">Transaction ID (TxID)</label>
+                  <input id="manual-deposit-txid" type="text" maxlength="128" autocomplete="off" class="w-full rounded-lg border border-[#1b3e85] bg-[#03091e] px-3 py-2 text-xs font-mono text-white" placeholder="Paste transaction ID">
+                  <p id="manual-deposit-error" class="hidden text-xs text-rose-400" role="alert"></p>
+                  <button type="button" id="manual-deposit-submit-btn" class="w-full rounded-xl bg-blue-600 py-3 text-sm font-bold text-white cursor-pointer">Submit Deposit Request</button>
+                </div>
+
                 <!-- Return / Change network link -->
                 <div class="pt-1">
                   <button type="button" onclick="showUsdtSelectionView()" class="w-full py-2 text-xs text-[#8da0be] hover:text-[#38bdf8] transition flex items-center justify-center gap-1.5 cursor-pointer">
@@ -4837,6 +4851,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
             </div>
 
+            <div id="manual-deposit-confirm-modal" class="fixed inset-0 z-[10010] hidden items-center justify-center bg-black/80 p-4" style="display:none" hidden role="dialog" aria-modal="true" aria-labelledby="manual-deposit-confirm-title">
+              <div class="w-full max-w-sm rounded-2xl border border-[#1b3e85] bg-[#08173d] p-5 text-center text-white shadow-2xl">
+                <h2 id="manual-deposit-confirm-title" class="text-base font-bold">Confirm Deposit Request</h2>
+                <p class="mt-3 text-sm text-slate-300">After verifying your deposit, it will be added to your account.</p>
+                <div class="mt-4 flex gap-2"><button type="button" id="manual-deposit-cancel-btn" class="flex-1 rounded-lg bg-slate-700 px-3 py-2 text-sm font-bold">Cancel</button><button type="button" id="manual-deposit-confirm-btn" class="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold">Confirm</button></div>
+              </div>
+            </div>
+
+          </section>
+
+          <section id="sub-history-panel" class="dashboard-panel -mx-4 -mt-4 min-h-screen bg-[#050f28] pb-24 text-white" aria-label="Deposit and withdrawal history" hidden>
+            <header class="sticky top-0 z-20 border-b border-[#0d2156] bg-[#051133] px-4 py-4 text-base font-bold">Deposit &amp; Withdrawal History</header>
+            <div id="sub-history-list" class="space-y-3 p-4"></div>
           </section>
 
           <!-- TEAM REPORT SCREEN (দলের রিপোর্ট & আমার দল) -->

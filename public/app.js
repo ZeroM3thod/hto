@@ -851,6 +851,8 @@ function mapSupabaseTx(d) {
     status: d.status || 'স্থানান্তরিত',
     method: d.method || 'বিকাশ (bKash)',
     orderId: extractOrderIdFromTx(d),
+    order_id: d.order_id || d.out_trade_no || '',
+    created_at: d.created_at || d.createdAt,
     date: d.date,
     time: d.time,
     createdAt: d.created_at || d.createdAt
@@ -1020,6 +1022,8 @@ function initSupabaseLiveSync(user) {
             if (typeof renderWithdrawalHistory === 'function') renderWithdrawalHistory();
             if (typeof renderAccountChangeHistory === 'function') renderAccountChangeHistory();
             if (typeof renderRecentUsdtDeposits === 'function') renderRecentUsdtDeposits();
+            const subHistoryPanel = document.getElementById('sub-history-panel');
+            if (subHistoryPanel && !subHistoryPanel.hidden && typeof renderSubHistory === 'function') renderSubHistory();
             const profitHistPanel = document.getElementById('profit-history-panel');
             if (profitHistPanel && !profitHistPanel.hidden && typeof renderProfitHistoryPanel === 'function') {
               renderProfitHistoryPanel({ forceRefresh: true });
@@ -2468,6 +2472,7 @@ const dashboardTitles = {
   'my-pass': 'My Pass',
   'account-change': 'Account Record',
   'profit-history': 'Profit History',
+  'sub-history': 'Deposit & Withdrawal History',
   invite: 'Invite Friends',
   'platform-tasks': 'Missions',
   'mission-submit': 'Submit Mission',
@@ -3998,6 +4003,7 @@ function openDashboardPanel(panelName) {
       renderProfitHistoryPanel({ forceRefresh: true });
     }
   }
+  if (nextPanel === 'sub-history') renderSubHistory();
   if (nextPanel === 'vip') {
     if (typeof updateVipHallRooms === 'function') updateVipHallRooms();
     if (typeof loadPlatformConfigFromSupabase === 'function') loadPlatformConfigFromSupabase();
@@ -15468,7 +15474,7 @@ function initApp() {
   selectLoginCountry('GB');
   selectRegistrationCountry('GB');
 
-  // Initialize USDT BEP20 Auto-Approve Deposit gateway listeners
+  // Initialize manual USDT deposit request flow
   if (typeof initUsdtDeposit === 'function') {
     initUsdtDeposit();
   }
@@ -16092,76 +16098,6 @@ window.getDepositAddress = getDepositAddress;
 /**
  * Helper to ensure a valid Supabase Auth session token exists
  */
-async function getSupabaseAuthBearerToken() {
-  if (!window.aloSupabase || !window.aloSupabase.auth) return null;
-  try {
-    const { data: sessionData } = await window.aloSupabase.auth.getSession();
-    if (sessionData && sessionData.session && sessionData.session.access_token) {
-      return sessionData.session.access_token;
-    }
-
-    // If no active auth session, auto-provision/sign-in using the current user's credentials
-    const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-    if (!user) return null;
-
-    const phoneNum = (user.phone || user.accountNumber || 'user').replace(/\D/g, '');
-    const userEmail = `${phoneNum || 'member'}@app.local`;
-    const userSecret = user.passwordHash ? ('Pwd_' + user.passwordHash.slice(0, 16)) : 'UserSecret123!@#';
-
-    const { data: signInRes } = await window.aloSupabase.auth.signInWithPassword({
-      email: userEmail,
-      password: userSecret
-    }).catch(() => ({ data: null }));
-
-    if (signInRes?.session?.access_token) {
-      return signInRes.session.access_token;
-    }
-
-    // Try creating the auth account if first time
-    await window.aloSupabase.auth.signUp({
-      email: userEmail,
-      password: userSecret
-    }).catch(() => {});
-
-    const { data: retryRes } = await window.aloSupabase.auth.signInWithPassword({
-      email: userEmail,
-      password: userSecret
-    }).catch(() => ({ data: null }));
-
-    return retryRes?.session?.access_token || null;
-  } catch (e) {
-    console.warn('Supabase auth token retrieval notice:', e);
-    return null;
-  }
-}
-
-/**
- * Global submitDeposit function
- * Sends POST request to /api/deposit with Authorization: Bearer <access_token>
- * Note: userId and amount are NOT sent to prevent client tampering.
- */
-async function submitDeposit(depositData) {
-  const token = await getSupabaseAuthBearerToken();
-  const headers = {
-    'Content-Type': 'application/json'
-  };
-
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
-  const res = await fetch('/api/deposit', {
-    method: 'POST',
-    headers: headers,
-    body: JSON.stringify({
-      txHash: depositData.txHash,
-      senderAddress: depositData.senderAddress
-    })
-  });
-  return await res.json();
-}
-window.submitDeposit = submitDeposit;
-
 function getLocalUsdtDepositRecords() {
   try {
     const raw = localStorage.getItem('alo_usdt_deposits_history');
@@ -16356,62 +16292,6 @@ async function loadUserCryptoDepositAddress(forceRefresh = false) {
 }
 window.loadUserCryptoDepositAddress = loadUserCryptoDepositAddress;
 
-function ensurePendingUsdtDepositOrder() {
-  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-  const userPhone = user ? (user.phone || user.accountNumber || '') : '';
-  if (!userPhone) return;
-
-  const normPhone = normalizeBdPhone(userPhone);
-  const nowMs = Date.now();
-  const localOrders = typeof getLocalDepositOrders === 'function' ? getLocalDepositOrders(normPhone) : [];
-  const hasActivePendingUsdt = localOrders.some(function(o) {
-    const isUsdt = String(o.method || '').toLowerCase().includes('usdt');
-    if (!isUsdt) return false;
-    const stL = String(o.status || '').toLowerCase();
-    const isPending = !stL.includes('অনুমোদিত') && !stL.includes('অসফল') && !stL.includes('fail') && !stL.includes('approv') && !stL.includes('বাতিল');
-    const age = nowMs - (typeof parseDepositCreatedMs === 'function' ? parseDepositCreatedMs(o) : nowMs);
-    return isPending && age < RECHARGE_PENDING_TIMEOUT_MS;
-  });
-  if (hasActivePendingUsdt) return;
-
-  const orderId = 'USDT' + nowMs + Math.floor(100 + Math.random() * 900);
-  const now = new Date(nowMs);
-
-  const pendingPayload = {
-    orderId: orderId,
-    type: 'deposit',
-    amount: 0,
-    actual: 0,
-    ratio: '0%',
-    status: 'মুলতবি (Pending)',
-    method: 'USDT (BEP20)',
-    date: now.toISOString().split('T')[0],
-    time: now.toTimeString().split(' ')[0],
-    createdAt: now.toISOString()
-  };
-
-  if (typeof upsertLocalDepositOrder === 'function') {
-    upsertLocalDepositOrder(normPhone, pendingPayload);
-  }
-  if (typeof dbRecordTransaction === 'function') {
-    dbRecordTransaction({
-      phone: normPhone,
-      type: 'deposit',
-      amount: 0,
-      actual: 0,
-      ratio: '0%',
-      status: 'মুলতবি (Pending)',
-      method: 'USDT (BEP20)',
-      order_id: orderId,
-      out_trade_no: orderId,
-      date: pendingPayload.date,
-      time: pendingPayload.time
-    }).then(function() {
-      if (typeof renderAccountChangeHistory === 'function') renderAccountChangeHistory();
-    }).catch(function() {});
-  }
-}
-
 function toggleUsdtDepositDrawer() {
   const preView = document.getElementById('usdt-pre-deposit-view');
   const card = document.getElementById('usdt-deposit-details-card');
@@ -16424,7 +16304,6 @@ function toggleUsdtDepositDrawer() {
       card.classList.remove('ring-2', 'ring-[#f3ba2f]', 'ring-offset-2', 'ring-offset-[#02071d]');
     }, 1500);
   }
-  ensurePendingUsdtDepositOrder();
   loadUserCryptoDepositAddress();
 }
 window.toggleUsdtDepositDrawer = toggleUsdtDepositDrawer;
@@ -16500,41 +16379,6 @@ function initUsdtDeposit() {
     loadUserCryptoDepositAddress();
   }
 
-  // 2. Paste TxHash from Clipboard
-  const pasteBtn = document.getElementById('usdt-paste-tx-btn');
-  const txInput = document.getElementById('usdt-txhash-input');
-  if (pasteBtn && txInput) {
-    pasteBtn.onclick = async function(e) {
-      e.preventDefault();
-      try {
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          const text = await navigator.clipboard.readText();
-          if (text) {
-            txInput.value = text.trim();
-            if (typeof showToastNotification === 'function') {
-              const l = getActiveLang();
-              showToastNotification(tLang(l, 'TxHash পেস্ট করা হয়েছে', 'TxHash pasted', 'تم لصق TxHash'));
-            }
-          }
-        } else {
-          txInput.focus();
-        }
-      } catch (err) {
-        txInput.focus();
-      }
-    };
-  }
-
-  // 3. Amount Input -> 1:1 USD preview calculation
-  const amountInput = document.getElementById('usdt-amount-input');
-  const bdtPreview = document.getElementById('usdt-bdt-preview');
-  if (amountInput && bdtPreview) {
-    amountInput.oninput = function() {
-      const val = parseFloat(amountInput.value) || 0;
-      bdtPreview.textContent = val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    };
-  }
-
   // 4. Back Button
   const backBtn = document.getElementById('usdt-deposit-back-btn');
   if (backBtn) {
@@ -16550,286 +16394,70 @@ function initUsdtDeposit() {
     };
   }
 
-  // 5. Submit & Auto-Approve Button
-  const submitBtn = document.getElementById('usdt-submit-deposit-btn');
-  const msgEl = document.getElementById('usdt-submit-message');
-  const senderInput = document.getElementById('usdt-sender-address-input');
-  const btnSpinner = document.getElementById('usdt-btn-spinner');
-  const btnIcon = document.getElementById('usdt-btn-icon');
-  const btnText = document.getElementById('usdt-btn-text');
-
-  if (submitBtn) {
-    submitBtn.onclick = async function(e) {
-      e.preventDefault();
-      const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
-      const l = getActiveLang(user);
-      if (!user) {
-        if (typeof showToastNotification === 'function') {
-          showToastNotification(tLang(l, 'অনুগ্রহ করে প্রথমে লগইন করুন', 'Please log in first.', 'يرجى تسجيل الدخول أولاً.'));
-        }
-        return;
-      }
-
-      const txHash = txInput ? txInput.value.trim() : '';
-      const senderAddress = senderInput ? senderInput.value.trim() : '';
-
-      if (!senderAddress) {
-        if (msgEl) {
-          msgEl.className = 'text-xs text-center font-semibold text-rose-400 py-1.5 bg-rose-500/10 rounded-lg border border-rose-500/30';
-          msgEl.textContent = tLang(l, 'অনুগ্রহ করে আপনার প্রেরক ওয়ালেট অ্যাড্রেস (Sender Address) প্রদান করুন।', 'Please provide your sender wallet address.', 'يرجى إدخال عنوان محفظة المرسل.');
-          msgEl.classList.remove('hidden');
-        }
-        if (senderInput) senderInput.focus();
-        return;
-      }
-
-      if (!/^0x[a-fA-F0-9]{40}$/.test(senderAddress)) {
-        if (msgEl) {
-          msgEl.className = 'text-xs text-center font-semibold text-rose-400 py-1.5 bg-rose-500/10 rounded-lg border border-rose-500/30';
-          msgEl.textContent = tLang(l, 'ভুল প্রেরক ওয়ালেট অ্যাড্রেস ফরম্যাট (0x দিয়ে শুরু হওয়া ৪২ অক্ষরের হতে হবে)।', 'Invalid sender address format (must start with 0x and be 42 chars).', 'صيغة عنوان المرسل غير صحيحة (يجب أن يبدأ بـ 0x ويتكون من 42 حرفاً).');
-          msgEl.classList.remove('hidden');
-        }
-        if (senderInput) senderInput.focus();
-        return;
-      }
-
-      if (!txHash) {
-        if (msgEl) {
-          msgEl.className = 'text-xs text-center font-semibold text-rose-400 py-1.5 bg-rose-500/10 rounded-lg border border-rose-500/30';
-          msgEl.textContent = tLang(l, 'অনুগ্রহ করে ট্রানজেকশন হ্যাশ (TxHash / TxID) প্রদান করুন।', 'Please provide the transaction hash (TxHash / TxID).', 'يرجى إدخال معرّف المعاملة (TxHash / TxID).');
-          msgEl.classList.remove('hidden');
-        }
-        if (txInput) txInput.focus();
-        return;
-      }
-
-      if (!/^0x[a-fA-F0-9]{64}$/.test(txHash)) {
-        if (msgEl) {
-          msgEl.className = 'text-xs text-center font-semibold text-rose-400 py-1.5 bg-rose-500/10 rounded-lg border border-rose-500/30';
-          msgEl.textContent = tLang(l, 'ভুল TxHash ফরম্যাট! ট্রানজেকশন হ্যাশ অবশ্যই 0x দিয়ে শুরু হওয়া ৬৬ অক্ষরের হেক্সাডেসিমাল কোড হতে হবে।', 'Invalid TxHash format! Must start with 0x and be a 66-char hex hash.', 'صيغة TxHash غير صحيحة! يجب أن يبدأ بـ 0x ويتكون من 66 حرفاً ست عشرياً.');
-          msgEl.classList.remove('hidden');
-        }
-        return;
-      }
-
-      // Enter loading state
-      submitBtn.disabled = true;
-      if (btnSpinner) btnSpinner.classList.remove('hidden');
-      if (btnIcon) btnIcon.classList.add('hidden');
-      if (btnText) btnText.textContent = tLang(l, 'ব্লকচেইন ভেরিফাই হচ্ছে...', 'Verifying on blockchain...', 'جاري التحقق عبر البلوكتشين...');
-      if (msgEl) {
-        msgEl.className = 'text-xs text-center font-semibold text-sky-400 py-1.5 bg-sky-500/10 rounded-lg border border-sky-500/30 animate-pulse';
-        msgEl.textContent = tLang(l, 'অন-চেইন রিসিপ্ট ও ১৫ কনফার্মেশন যাচাই করা হচ্ছে...', 'Checking on-chain receipt and confirmations...', 'جاري فحص إيصال الشبكة وتأكيدات البلوكتشين...');
-        msgEl.classList.remove('hidden');
-      }
-
-      try {
-        const payload = {
-          txHash: txHash,
-          senderAddress: senderAddress
-        };
-
-        const result = await submitDeposit(payload);
-
-        if (result && result.success) {
-          const depositData = result.deposit || {};
-          const usdtAmount = Number(depositData.usdtAmount) || 0;
-          const creditAmount = Number((Number(depositData.usdAmount) || usdtAmount || 0).toFixed(2));
-
-          // 1. Credit Recharged USDT Funds directly to fresh cloud Balance (only freezes upon purchasing a VIP package)
-          const manualNormPhone = normalizeBdPhone(user.phone || user.accountNumber || '');
-          const freshManualUser = (manualNormPhone && typeof dbGetUser === 'function')
-            ? (await dbGetUser(manualNormPhone).catch(function() { return null; }))
-            : null;
-          if (freshManualUser) {
-            Object.assign(user, freshManualUser);
-          }
-          user.balance = Number(((Number(user.balance) || 0) + creditAmount).toFixed(2));
-          user.rechargeAmount = Number(((Number(user.rechargeAmount) || 0) + creditAmount).toFixed(2));
-
-          localStorage.setItem('my_pass_available_bal', user.balance.toFixed(2));
-          localStorage.setItem('aloSignedInUser', JSON.stringify(user));
-          if (typeof dbSaveUser === 'function') {
-            await dbSaveUser(user);
-          }
-
-          // 2. Record / Upgrade Transaction
-          const manualUsdtOrderId = depositData.txHash || txHash;
-          const nowManual = new Date();
-          const dateStr = nowManual.toISOString().split('T')[0];
-          const timeStr = nowManual.toTimeString().split(' ')[0];
-          const uPhoneManual = user.phone || user.accountNumber;
-          let upgradedPendingUsdt = false;
-
-          if (window.aloSupabase && uPhoneManual) {
-            try {
-              const normP = normalizeBdPhone(uPhoneManual);
-              const { data: pendingRows } = await window.aloSupabase
-                .from('transactions')
-                .select('id, method, created_at, status')
-                .eq('phone', normP)
-                .eq('type', 'deposit')
-                .ilike('method', '%USDT%')
-                .order('created_at', { ascending: false })
-                .limit(5);
-              const activePen = (Array.isArray(pendingRows) ? pendingRows : []).find(function(r) {
-                const stL = String(r.status || '').toLowerCase();
-                const isPen = !stL.includes('অনুমোদিত') && !stL.includes('অসফল') && !stL.includes('fail') && !stL.includes('approv') && !stL.includes('বাতিল');
-                const ageMs = Date.now() - Date.parse(r.created_at || '');
-                return isPen && (isNaN(ageMs) || ageMs < 10 * 60 * 1000);
-              });
-              if (activePen) {
-                await window.aloSupabase
-                  .from('transactions')
-                  .update({
-                    amount: creditAmount,
-                    actual: creditAmount,
-                    ratio: '100%',
-                    status: 'অনুমোদিত',
-                    method: formatMethodWithOrderId('USDT (BEP20)', manualUsdtOrderId)
-                  })
-                  .eq('id', activePen.id);
-                upgradedPendingUsdt = true;
-                if (typeof upsertLocalDepositOrder === 'function') {
-                  upsertLocalDepositOrder(normP, {
-                    id: activePen.id,
-                    orderId: extractOrderIdFromTx(activePen) || manualUsdtOrderId,
-                    type: 'deposit',
-                    amount: creditAmount,
-                    actual: creditAmount,
-                    ratio: '100%',
-                    status: 'অনুমোদিত',
-                    method: 'USDT (BEP20)',
-                    createdAt: activePen.created_at || nowManual.toISOString()
-                  });
-                }
-              }
-            } catch (eManualUp) {}
-          }
-
-          if (!upgradedPendingUsdt) {
-            if (typeof upsertLocalDepositOrder === 'function') {
-              upsertLocalDepositOrder(uPhoneManual, {
-                orderId: manualUsdtOrderId,
-                type: 'deposit',
-                amount: creditAmount,
-                actual: creditAmount,
-                ratio: '100%',
-                status: 'অনুমোদিত',
-                method: 'USDT (BEP20)',
-                date: dateStr,
-                time: timeStr,
-                createdAt: nowManual.toISOString()
-              });
-            }
-            if (typeof dbRecordTransaction === 'function') {
-              dbRecordTransaction({
-                phone: uPhoneManual,
-                type: 'deposit',
-                amount: creditAmount,
-                actual: creditAmount,
-                ratio: '100%',
-                status: 'অনুমোদিত',
-                method: 'USDT (BEP20)',
-                order_id: manualUsdtOrderId,
-                date: dateStr,
-                time: timeStr,
-                newBalance: Number(user.balance) || 0
-              });
-            }
-          }
-
-          // 3. Update UI
-          if (typeof updateUserDetails === 'function') updateUserDetails(user);
-          if (typeof updateProfileMetrics === 'function') updateProfileMetrics();
-          if (typeof updateRecordsPanelPackages === 'function') updateRecordsPanelPackages();
-          if (typeof updateVipHallRooms === 'function') updateVipHallRooms();
-          if (typeof updatePaymentAndWithdrawalForUser === 'function') updatePaymentAndWithdrawalForUser();
-
-          // 4. Record Locally & Re-render
-          saveLocalUsdtDepositRecord({
-            txHash: manualUsdtOrderId,
-            senderAddress: depositData.senderAddress || senderAddress,
-            usdtAmount: usdtAmount,
-            bdtAmount: creditAmount
-          });
-          renderRecentUsdtDeposits();
-          if (typeof renderAccountChangeHistory === 'function') renderAccountChangeHistory();
-
-          // 5. Success Feedback
-          if (msgEl) {
-            msgEl.className = 'text-xs text-center font-bold text-emerald-400 py-2 px-3 bg-emerald-500/15 rounded-xl border border-emerald-500/40';
-            msgEl.textContent = tLang(
-              l,
-              `🎉 সফল! ${usdtAmount} USDT ($${creditAmount.toFixed(2)} USD) অটো এপ্রুভ হয়েছে।`,
-              `🎉 Success! ${usdtAmount} USDT ($${creditAmount.toFixed(2)} USD) auto-approved & credited.`,
-              `🎉 تم بنجاح! تمت الموافقة التلقائية وإضافة ${usdtAmount} USDT ($${creditAmount.toFixed(2)} USD).`
-            );
-            msgEl.classList.remove('hidden');
-          }
-
-          if (typeof showToastNotification === 'function') {
-            showToastNotification(
-              tLang(
-                l,
-                `🎉 ${usdtAmount} USDT আপনার USD ব্যালেন্সে যুক্ত হয়েছে!`,
-                `🎉 ${usdtAmount} USDT deposit credited to your USD balance!`,
-                `🎉 تمت إضافة إيداع ${usdtAmount} USDT إلى رصيدك!`
-              )
-            );
-          }
-
-          // Clear inputs
-          if (txInput) txInput.value = '';
-          if (senderInput) senderInput.value = '';
-          if (amountInput) amountInput.value = '';
-          if (bdtPreview) bdtPreview.textContent = '0.00';
-
-        } else {
-          // Failure response from API
-          const errMsg = (l !== 'bn' && result && result.messageEn)
-            ? result.messageEn
-            : ((result && result.message)
-              ? result.message
-              : tLang(l, 'ডিপোজিট ভেরিফিকেশন ব্যর্থ হয়েছে।', 'Deposit verification failed.', 'فشل التحقق من الإيداع.'));
-          if (msgEl) {
-            msgEl.className = 'text-xs text-center font-semibold text-rose-400 py-2 px-3 bg-rose-500/15 rounded-xl border border-rose-500/40';
-            msgEl.textContent = errMsg;
-            msgEl.classList.remove('hidden');
-          }
-          if (typeof showToastNotification === 'function') {
-            showToastNotification(errMsg);
-          }
-        }
-      } catch (err) {
-        console.error('USDT Deposit submit error:', err);
-        const errMsg = tLang(
-          l,
-          'সার্ভার যোগাযোগে সমস্যা হয়েছে: ' + (err.message || 'Network Error'),
-          'Server connection error: ' + (err.message || 'Network Error'),
-          'خطأ في الاتصال بالخادم: ' + (err.message || 'Network Error')
-        );
-        if (msgEl) {
-          msgEl.className = 'text-xs text-center font-semibold text-rose-400 py-1.5 bg-rose-500/10 rounded-lg border border-rose-500/30';
-          msgEl.textContent = errMsg;
-          msgEl.classList.remove('hidden');
-        }
-        if (typeof showToastNotification === 'function') {
-          showToastNotification(errMsg);
-        }
-      } finally {
-        submitBtn.disabled = false;
-        if (btnSpinner) btnSpinner.classList.add('hidden');
-        if (btnIcon) btnIcon.classList.remove('hidden');
-        if (btnText) btnText.textContent = tLang(l, 'জমা দিন ও অটো এপ্রুভ করুন', 'Submit & Auto-Approve', 'إرسال والموافقة التلقائية');
-      }
-    };
-  }
+  const amountInput = document.getElementById('manual-deposit-amount');
+  const txidInput = document.getElementById('manual-deposit-txid');
+  const submitBtn = document.getElementById('manual-deposit-submit-btn');
+  const errorEl = document.getElementById('manual-deposit-error');
+  const modal = document.getElementById('manual-deposit-confirm-modal');
+  const closeModal = function() { if (modal) { modal.hidden = true; modal.style.setProperty('display', 'none', 'important'); modal.classList.add('hidden'); } };
+  document.getElementById('manual-deposit-cancel-btn')?.addEventListener('click', closeModal);
+  document.getElementById('manual-deposit-confirm-btn')?.addEventListener('click', async function() {
+    const confirmBtn = document.getElementById('manual-deposit-confirm-btn');
+    if (confirmBtn.disabled) return;
+    confirmBtn.disabled = true;
+    const user = getCurrentUser();
+    const amount = Number(amountInput?.value);
+    const txid = String(txidInput?.value || '').trim();
+    const phone = user && (user.phone || user.accountNumber);
+    if (!phone || !window.aloSupabase) { confirmBtn.disabled = false; return showToastNotification('Deposit service unavailable. Please try again later.'); }
+    const now = new Date();
+    const orderId = 'USDT' + now.getTime() + Math.floor(Math.random() * 1000);
+    const normPhone = normalizeBdPhone(phone);
+    let error;
+    try {
+      ({ error } = await window.aloSupabase.from('transactions').insert({
+        phone: normPhone, type: 'deposit', amount, actual: 0, ratio: '0%',
+        status: 'মুলতবি (Pending)',
+        method: 'USDT (BEP20) · TxID: ' + txid + ' · #' + orderId,
+        date: now.toISOString().slice(0, 10), time: now.toTimeString().slice(0, 8), created_at: now.toISOString()
+      }));
+    } catch (err) { error = err; }
+    if (error) { confirmBtn.disabled = false; return showToastNotification('Deposit request failed: ' + error.message); }
+    if (typeof upsertLocalDepositOrder === 'function') upsertLocalDepositOrder(normPhone, { orderId, type: 'deposit', amount, actual: 0, ratio: '0%', status: 'মুলতবি (Pending)', method: 'USDT (BEP20)', date: now.toISOString().slice(0, 10), time: now.toTimeString().slice(0, 8), createdAt: now.toISOString() });
+    amountInput.value = ''; txidInput.value = ''; closeModal();
+    confirmBtn.disabled = false;
+    showToastNotification('Deposit request submitted. It will be added after admin verification.');
+    renderSubHistory(); renderRecentUsdtDeposits();
+  });
+  submitBtn?.addEventListener('click', function() {
+    const amount = Number(amountInput?.value);
+    const txid = String(txidInput?.value || '').trim();
+    if (!Number.isFinite(amount) || amount < 1 || amount > 10000000) { errorEl.textContent = 'Enter a valid amount between 1 and 10,000,000 USDT.'; errorEl.classList.remove('hidden'); amountInput?.focus(); return; }
+    if (txid.length < 8 || txid.length > 128) { errorEl.textContent = 'Enter a valid transaction ID (8–128 characters).'; errorEl.classList.remove('hidden'); txidInput?.focus(); return; }
+    errorEl.classList.add('hidden');
+    if (modal) { modal.hidden = false; modal.style.setProperty('display', 'flex', 'important'); modal.classList.remove('hidden'); }
+  });
 
   // Render recent records on load
   renderRecentUsdtDeposits();
 }
 window.initUsdtDeposit = initUsdtDeposit;
+
+async function renderSubHistory() {
+  const container = document.getElementById('sub-history-list');
+  const user = getCurrentUser();
+  if (!container) return;
+  if (!user || !window.aloSupabase) { container.textContent = 'No history available.'; return; }
+  const rows = await dbGetTransactions(user.phone || user.accountNumber).catch(function() { return []; });
+  const items = (Array.isArray(rows) ? rows : []).filter(function(tx) { return ['deposit', 'withdraw', 'withdrawal'].includes(String(tx.type || '').toLowerCase()); }).sort(function(a, b) { return Date.parse(b.created_at || b.date || 0) - Date.parse(a.created_at || a.date || 0); });
+  container.innerHTML = items.length ? items.map(function(tx) {
+    const status = String(tx.status || 'Pending');
+    const low = status.toLowerCase();
+    const color = /fail|reject|অসফল|বাতিল/.test(low) ? 'text-rose-400' : (/approv|অনুমোদিত|সফল|complete/.test(low) ? 'text-emerald-400' : 'text-amber-400');
+    const txid = (String(tx.method || '').match(/TxID:\s*([^·]+)/i) || [])[1] || '';
+    return `<article class="rounded-xl border border-[#143270] bg-[#071a48] p-3"><div class="flex justify-between gap-3"><b class="capitalize">${escapeHtml(tx.type)}</b><b>${escapeHtml(String(tx.amount || 0))} USDT</b></div><p class="mt-1 break-all text-xs text-slate-400">${escapeHtml(tx.method || tx.order_id || '')}</p>${txid ? `<p class="mt-1 break-all text-xs text-slate-300">TxID: ${escapeHtml(txid)}</p>` : ''}<div class="mt-2 flex justify-between gap-3 text-xs"><span class="${color}">${escapeHtml(status)}</span><span>${escapeHtml(tx.date || tx.created_at || '')}</span></div></article>`;
+  }).join('') : '<p class="py-8 text-center text-sm text-slate-400">No deposit or withdrawal history yet.</p>';
+}
 
 // ==============================================================
 // BANGLADESH ONLINE PAYMENT GATEWAY (bKash & Nagad via imcagro.top)

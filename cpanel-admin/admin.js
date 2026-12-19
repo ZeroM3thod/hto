@@ -541,8 +541,7 @@ function renderOverviewQueues() {
       rcBox.innerHTML = recharges.map(tx => {
         const u = usersByPhone.get(normalizePhone(tx.phone));
         const meta = parseUserMeta(u);
-        const isUsdtVerify = (Number(tx.amount) || 0) <= 0 && String(tx.method || '').toLowerCase().includes('usdt');
-        const amtLabel = isUsdtVerify ? '<span class="text-xs font-semibold text-amber-600">Verifying USDT...</span>' : `<span class="font-mono text-sm font-bold text-slate-900 tabular-nums">${formatMoney(tx.amount)}</span>`;
+        const amtLabel = `<span class="font-mono text-sm font-bold text-slate-900 tabular-nums">${formatMoney(tx.amount)}</span>`;
         return `
           <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
             <div class="min-w-0">
@@ -692,7 +691,7 @@ function renderRechargesTable() {
   }
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">No recharge records found for this filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">No recharge records found for this filter.</td></tr>`;
     return;
   }
 
@@ -704,10 +703,7 @@ function renderRechargesTable() {
     const orderRef = tx.order_id || tx.out_trade_no || `#${tx.id}`;
     const isExtraDeposit = tx._sourceTable === 'deposits';
 
-    const isUsdtVerify = statusKey === 'pending' && (Number(tx.amount) || 0) <= 0 && String(tx.method || '').toLowerCase().includes('usdt');
-    const amountCellHtml = isUsdtVerify
-      ? `<span class="text-xs font-semibold text-amber-600">Verifying USDT...</span>`
-      : formatMoney(tx.amount);
+    const amountCellHtml = formatMoney(tx.amount);
 
     return `
       <tr class="hover:bg-slate-50 transition">
@@ -723,10 +719,11 @@ function renderRechargesTable() {
           <div class="text-xs font-medium text-slate-700">${escapeHtml(tx.method || 'Deposit')}</div>
           <div class="text-[11px] text-slate-400">${isAuto ? 'Automated Gateway' : 'Manual / Standard'}</div>
         </td>
+        <td class="py-3.5 px-4 max-w-[220px] break-all font-mono text-[11px] text-slate-600">${escapeHtml((String(tx.method || '').match(/TxID:\s*([^·]+)/i) || [])[1] || (String(tx.method || '').match(/#(USDT\d+)/i) || [])[1] || tx.order_id || tx.out_trade_no || '-')}</td>
         <td class="py-3.5 px-4 text-right font-mono font-semibold text-emerald-700 tabular-nums">${amountCellHtml}</td>
         <td class="py-3.5 px-4">${renderStatusBadge(statusKey, isAuto && statusKey === 'approved')}</td>
         <td class="py-3.5 px-4 text-right">
-          ${isExtraDeposit ? `<span class="text-[11px] font-mono text-slate-400">On-Chain Auto</span>` : `
+          ${isExtraDeposit ? `<span class="text-[11px] font-mono text-slate-400">External</span>` : `
           <div class="inline-flex items-center gap-1">
             <button type="button" onclick="handleRechargeAction('${tx.id}', 'approved')"
               class="px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${statusKey === 'approved' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
